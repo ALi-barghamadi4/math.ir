@@ -1,0 +1,2925 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>آزمایشگاه جامع تبدیل‌های هندسی — نسخه نهایی با رینیم</title>
+<style>
+  :root{
+    --panel:rgba(18,28,44,.94);
+    --line:#243b57;
+    --accent:#4f8bff;
+    --accent2:#a35cff;
+    --warn:#f43f5e;
+    --ok:#22c55e;
+    --yellow:#ffb400;
+    --cyan:#22d3ee;
+    --text:#e8f1ff;
+    --muted:#7ea6d8;
+    --canvas-size:720px;
+  }
+  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:radial-gradient(circle at 15% 10%,#16243c,#080e18 70%);
+    color:var(--text);padding:12px;display:flex;justify-content:center;
+  }
+  .app{
+    width:100%;max-width:1320px;
+    background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));
+    backdrop-filter:blur(10px);border-radius:20px;padding:12px;
+    box-shadow:0 30px 70px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  header{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+  header h1{font-size:1.15rem;margin:0;font-weight:500;}
+  header h1 b{background:linear-gradient(135deg,#4f8bff,#a35cff);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .badge{background:rgba(79,139,255,.18);border:1px solid rgba(79,139,255,.45);color:#b8d4ff;padding:2px 9px;border-radius:60px;font-size:.64rem;}
+  .spacer{flex:1;}
+  .kbd-hint{font-size:.64rem;color:#7ea6d8;}
+  .kbd-hint kbd{background:#1a2a42;border:1px solid #2f4b6e;padding:1px 5px;border-radius:4px;font-family:monospace;color:#ffe98a;font-size:.64rem;}
+
+  .layout{display:grid;grid-template-columns:var(--canvas-size) 1fr;gap:12px;align-items:start;}
+  @media(max-width:1180px){.layout{grid-template-columns:1fr;}:root{--canvas-size:100%;}}
+
+  .stage{position:relative;background:linear-gradient(160deg,#f6faff,#dfe8f6);border-radius:16px;padding:8px;box-shadow:inset 0 4px 18px rgba(0,0,0,.08),0 14px 30px rgba(0,0,0,.5);}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:1/1;border-radius:11px;background:#fff;cursor:crosshair;box-shadow:0 0 0 2px #c9d7ea;touch-action:none;}
+  canvas.pen-cursor{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 14l3-3 8-8-2-2-8 8-1 5z' fill='%23f43f5e' stroke='%23fff'/%3E%3C/svg%3E") 2 14, crosshair;}
+  canvas.rubber-cursor{cursor: crosshair;}
+
+  .stage-tip{position:absolute;top:16px;right:16px;background:rgba(15,26,42,.92);color:#dbe8ff;padding:5px 11px;border-radius:9px;font-size:.72rem;border:1px solid rgba(255,255,255,.1);pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.4);}
+  .stage-tip.hidden{display:none;}
+
+  .zoom-badge{position:absolute;bottom:16px;left:16px;background:rgba(15,26,42,.92);color:#dbe8ff;padding:3px 10px;border-radius:8px;font-size:.7rem;border:1px solid rgba(255,255,255,.1);pointer-events:none;}
+  .selection-badge{position:absolute;top:16px;left:16px;background:rgba(79,139,255,.95);color:#fff;padding:5px 12px;border-radius:9px;font-size:.75rem;font-weight:600;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.4);display:none;}
+  .selection-badge.show{display:block;animation:pop .2s ease-out;}
+  @keyframes pop{from{transform:scale(.8);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .autosave-badge{position:absolute;bottom:16px;right:16px;background:rgba(15,26,42,.92);color:#7dffa8;padding:3px 10px;border-radius:8px;font-size:.68rem;border:1px solid rgba(125,255,168,.2);pointer-events:none;opacity:0;transition:opacity .3s;}
+  .autosave-badge.show{opacity:1;}
+
+  .panel{
+    background:var(--panel);border-radius:16px;padding:10px;
+    display:flex;flex-direction:column;gap:8px;
+    box-shadow:0 16px 34px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.06);
+    height:var(--canvas-size);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2f4b6e transparent;
+  }
+  .panel::-webkit-scrollbar{width:6px;}
+  .panel::-webkit-scrollbar-thumb{background:#2f4b6e;border-radius:10px;}
+
+  .tabs{display:flex;background:#0a1424;border-radius:9px;padding:3px;gap:3px;flex-shrink:0;flex-wrap:wrap;}
+  .tab{flex:1;min-width:46px;padding:7px 2px;border:none;background:transparent;color:#7ea6d8;border-radius:7px;font-size:.64rem;cursor:pointer;font-weight:600;transition:.2s;}
+  .tab.active{background:linear-gradient(135deg,#2c63b8,#a35cff);color:#fff;box-shadow:0 4px 14px rgba(123,92,255,.4);}
+  .tab:hover:not(.active){color:#c7dcff;}
+
+  .pane{display:none;flex-direction:column;gap:7px;}
+  .pane.active{display:flex;}
+
+  .sec{font-size:.66rem;letter-spacing:1.4px;color:#82a7d6;text-transform:uppercase;display:flex;align-items:center;gap:6px;margin-top:2px;}
+  .sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#3a6ea5,transparent);}
+  .sec .add{background:#1a3350;border:1px solid #2f4b6e;border-radius:6px;padding:2px 7px;color:#8fc2ff;font-size:.66rem;cursor:pointer;transition:.15s;letter-spacing:0;}
+  .sec .add:hover{background:#245080;color:#fff;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;}
+  .grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;}
+
+  .btn{
+    border:1px solid rgba(255,255,255,.08);background:#17273b;border-radius:9px;
+    padding:8px 4px;color:#dbe9ff;font-size:.69rem;font-weight:600;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;transition:.15s;
+    box-shadow:0 3px 0 #0a1320;text-align:center;
+  }
+  .btn .ico{font-size:.95rem;line-height:1;}
+  .btn:hover{background:#223a58;transform:translateY(-1px);}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0a1320;}
+  .btn.primary{background:linear-gradient(135deg,#2c63b8,#a35cff);box-shadow:0 3px 0 #1a2b52,0 6px 18px rgba(123,92,255,.4);}
+  .btn.danger{background:#3d1f2c;box-shadow:0 3px 0 #1e0f17;}
+  .btn.danger:hover{background:#5c2c40;}
+  .btn.ok{background:#17342b;box-shadow:0 3px 0 #0c1c17;}
+  .btn.ok:hover{background:#225243;}
+  .btn.warn{background:#3d2f1f;box-shadow:0 3px 0 #1e1710;}
+  .btn.warn:hover{background:#5c4a2c;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+  .field{background:#0a1424;border:1px solid var(--line);border-radius:9px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;}
+  .frow{display:flex;align-items:center;gap:5px;font-size:.72rem;color:#bcd3ef;}
+  .frow label{min-width:44px;font-size:.7rem;}
+  .frow input[type=range]{flex:1;accent-color:var(--accent2);}
+  .frow input[type=number], .frow input[type=text]{
+    width:58px;background:#0f1b2b;border:1px solid #2b4059;border-radius:6px;
+    padding:3px 4px;color:#ffe98a;text-align:center;font-family:monospace;font-size:.75rem;
+  }
+  .frow input[type=text].wide{flex:1;text-align:right;width:auto;}
+  .frow input[type=color]{width:38px;height:24px;border:none;background:transparent;cursor:pointer;}
+  .frow input[type=checkbox]{accent-color:var(--accent2);}
+
+  .info{background:#0a1c2c;border:1px solid #1f4f6b;border-radius:8px;padding:6px 9px;font-size:.7rem;color:#9fd5ff;line-height:1.55;}
+  .info b{color:#ffd966;}
+  .info.warn{border-color:#6b2c2c;color:#fecaca;background:#2a1414;}
+  .info.result{border-color:#1f6b4a;color:#a7f3d0;background:#0e2a20;}
+
+  .coords{background:#08111c;border:1px solid #223650;border-radius:9px;padding:6px 8px;max-height:150px;overflow:auto;font-family:'Courier New',monospace;font-size:.7rem;}
+  .coords::-webkit-scrollbar{width:5px;}
+  .coords::-webkit-scrollbar-thumb{background:#2f4b6e;border-radius:10px;}
+  .citem{display:flex;justify-content:space-between;padding:2px 6px;border-radius:5px;background:#101d2e;margin-bottom:2px;border-right:3px solid var(--yellow);cursor:pointer;transition:.15s;}
+  .citem:hover{background:#1a2d44;}
+  .citem.sel{background:#2a3b5a;box-shadow:0 0 0 1px #4f8bff inset;}
+  .citem.img{border-right-color:var(--accent2);}
+  .citem .k{color:#7ea6d8;}
+  .citem .v{color:#ffe98a;}
+  .citem.img .v{color:#c4b5fd;}
+
+  .status{background:#102032;border:1px solid #2b4a6b;border-radius:8px;padding:6px 9px;font-size:.72rem;color:#a9c8ef;text-align:center;min-height:32px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .status.ok{border-color:#1f6b4a;color:#a7f3d0;background:#0e2a20;}
+  .status.warn{border-color:#6b2c2c;color:#fecaca;background:#2a1414;}
+
+  .ctx{position:fixed;z-index:9999;background:rgba(14,22,36,.98);border:1px solid #2f4b6e;border-radius:10px;padding:5px;min-width:230px;box-shadow:0 16px 40px rgba(0,0,0,.7);font-size:.75rem;display:none;max-height:80vh;overflow-y:auto;}
+  .ctx.open{display:block;animation:ctxIn .12s ease-out;}
+  @keyframes ctxIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+  .ctx-item{padding:6px 10px;border-radius:6px;cursor:pointer;color:#dbe9ff;display:flex;align-items:center;gap:7px;}
+  .ctx-item:hover{background:#2a4a6d;}
+  .ctx-item.danger{color:#fca5a5;}
+  .ctx-item.danger:hover{background:#5c2c40;}
+  .ctx-sep{height:1px;background:#223650;margin:3px 2px;}
+  .ctx-title{font-size:.63rem;color:#7ea6d8;padding:3px 10px;letter-spacing:1px;text-transform:uppercase;}
+
+  .shape-item{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;background:#101d2e;margin-bottom:3px;border-right:3px solid var(--yellow);font-size:.7rem;cursor:pointer;transition:.15s;}
+  .shape-item:hover{background:#1a2d44;}
+  .shape-item.active{box-shadow:0 0 0 1px #4f8bff inset;}
+  .shape-item .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .shape-item .nm{flex:1;color:#dbe9ff;}
+  .shape-item .nm-input{flex:1;background:#0f1b2b;border:1px solid #4f8bff;border-radius:5px;padding:2px 6px;color:#ffe98a;font-size:.7rem;font-family:inherit;}
+  .shape-item .cnt{color:#7ea6d8;font-size:.63rem;}
+  .shape-item .ren{background:#1a3350;border:1px solid #2f4b6e;border-radius:5px;padding:1px 6px;color:#8fc2ff;font-size:.63rem;cursor:pointer;}
+  .shape-item .ren:hover{background:#245080;color:#fff;}
+
+  .help-modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;}
+  .help-modal.open{display:flex;}
+  .help-content{background:linear-gradient(160deg,#1a2a42,#0f1b2b);border:1px solid #2f4b6e;border-radius:18px;padding:24px;max-width:640px;max-height:80vh;overflow-y:auto;box-shadow:0 30px 70px rgba(0,0,0,.8);}
+  .help-content h2{margin:0 0 16px;font-size:1.2rem;color:#fff;}
+  .help-content h3{color:#8fc2ff;font-size:.85rem;margin:14px 0 6px;}
+  .help-content p, .help-content li{font-size:.78rem;color:#bcd3ef;line-height:1.7;}
+  .help-content kbd{background:#1a2a42;border:1px solid #2f4b6e;padding:1px 6px;border-radius:5px;font-family:monospace;color:#ffe98a;font-size:.72rem;}
+  .help-content .close-btn{position:sticky;bottom:0;background:#223a58;border:1px solid #2f4b6e;border-radius:10px;padding:10px;color:#dbe9ff;font-size:.85rem;cursor:pointer;width:100%;margin-top:16px;font-weight:600;}
+  .help-content .close-btn:hover{background:#2c4f78;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🧪 آزمایشگاه جامع <b>تبدیل‌های هندسی</b></h1>
+    <span class="badge">نسخه نهایی · رینیم · فاصله بین اشکال</span>
+    <div class="spacer"></div>
+    <button class="btn" style="flex-direction:row;gap:6px;padding:5px 10px;font-size:.7rem" onclick="document.getElementById('helpModal').classList.add('open')">❓ راهنما (F1)</button>
+    <span class="kbd-hint"><kbd>Ctrl+Z/Y/S/O/C/X/V/D/A/G/R/E/H/P/L/M · Delete · F2</kbd></span>
+  </header>
+
+  <div class="layout">
+    <div class="stage">
+      <canvas id="cv" width="720" height="720"></canvas>
+      <div class="stage-tip" id="stageTip">🖱️ کلیک راست روی هر شیء · Delete = حذف · F2 = رینیم</div>
+      <div class="zoom-badge" id="zoomBadge">زوم: 100%</div>
+      <div class="selection-badge" id="selectionBadge">۰ انتخاب</div>
+      <div class="autosave-badge" id="autosaveBadge">💾 ذخیره خودکار</div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="draw">✏️ ترسیم</button>
+        <button class="tab" data-tab="pen">🖊️ قلم</button>
+        <button class="tab" data-tab="select">🎯 انتخاب</button>
+        <button class="tab" data-tab="input">🔢 ورودی</button>
+        <button class="tab" data-tab="trans">🔄 تبدیل</button>
+        <button class="tab" data-tab="compose">⚡ برآیند</button>
+        <button class="tab" data-tab="analysis">📐 تحلیل</button>
+        <button class="tab" data-tab="shapes">🔷 شکل‌ها</button>
+        <button class="tab" data-tab="tools">🛠️ ابزارها</button>
+        <button class="tab" data-tab="manage">🗂️ مدیریت</button>
+      </div>
+
+      <!-- ترسیم -->
+      <div class="pane active" id="pane-draw">
+        <div class="sec">ابزارها</div>
+        <div class="grid3">
+          <button class="btn primary" data-tool="move"><span class="ico">✥</span> جابجایی</button>
+          <button class="btn" data-tool="addPoint"><span class="ico">＋</span> نقطه</button>
+          <button class="btn" data-tool="delPoint"><span class="ico">✕</span> حذف</button>
+          <button class="btn" data-tool="line"><span class="ico">╱</span> خط تقارن</button>
+          <button class="btn" data-tool="vector"><span class="ico">➤</span> بردار</button>
+          <button class="btn" data-tool="freeLine"><span class="ico">〜</span> خط آزاد</button>
+          <button class="btn" data-tool="rubber"><span class="ico">⬚</span> انتخاب مستطیلی</button>
+          <button class="btn" data-tool="eraser"><span class="ico">🧹</span> پاک‌کن</button>
+          <button class="btn" data-tool="deselect"><span class="ico">✖</span> لغو انتخاب</button>
+        </div>
+        <div class="info" id="toolInfo">🔹 ابزار «جابجایی» فعال. کلیک راست روی هر شیء.</div>
+
+        <div class="sec">مختصات رئوس</div>
+        <div class="coords" id="coordList"></div>
+
+        <div class="sec">شبکه</div>
+        <div class="field">
+          <div class="frow"><label>Snap</label><input type="checkbox" id="snapCheck"><span style="font-size:.68rem;color:#7ea6d8">چسبیدن به شبکه (۲۰ واحد)</span></div>
+        </div>
+      </div>
+
+      <!-- انتخاب -->
+      <div class="pane" id="pane-select">
+        <div class="sec">وضعیت انتخاب</div>
+        <div class="info result" id="selectionInfo">هیچ شیئی انتخاب نشده.</div>
+
+        <div class="sec">ابزارهای انتخاب</div>
+        <div class="grid2">
+          <button class="btn primary" data-tool="rubber"><span class="ico">⬚</span> انتخاب مستطیلی</button>
+          <button class="btn" data-tool="multi"><span class="ico">◉</span> انتخاب چندگانه</button>
+        </div>
+
+        <div class="sec">انتخاب سریع</div>
+        <div class="grid2">
+          <button class="btn" id="btnSelectAllPoints"><span class="ico">◉</span> همه رئوس</button>
+          <button class="btn" id="btnSelectAllLines"><span class="ico">📏</span> همه خطوط</button>
+          <button class="btn" id="btnSelectAllShapes"><span class="ico">🔷</span> همه شکل‌ها</button>
+          <button class="btn" id="btnSelectAll"><span class="ico">Σ</span> همه اشیاء</button>
+        </div>
+
+        <div class="sec">عملیات روی انتخاب</div>
+        <button class="btn danger" id="btnDeleteSelected" style="flex-direction:row;justify-content:center;gap:8px;padding:10px">
+          <span class="ico">🗑</span> حذف انتخاب‌شده‌ها (Delete)
+        </button>
+        <div class="grid2">
+          <button class="btn" id="btnCopySelected"><span class="ico">📋</span> کپی</button>
+          <button class="btn" id="btnCutSelected"><span class="ico">✂</span> برش</button>
+        </div>
+        <button class="btn ok" id="btnGroupSelected"><span class="ico">🔗</span> گروه‌بندی به یک شکل</button>
+        <button class="btn" id="btnClearSelection"><span class="ico">✖</span> پاک‌کردن انتخاب</button>
+
+        <div class="sec">عملیات بین دو نقطه انتخاب‌شده</div>
+        <div class="info" style="font-size:.68rem">💡 ابتدا ۲ نقطه را با Shift+Click انتخاب کنید (می‌تواند از دو شکل مختلف باشد).</div>
+        <button class="btn primary" id="btnDistTwoPoints"><span class="ico">📏</span> فاصله دو نقطه</button>
+        <button class="btn" id="btnMidTwoPoints"><span class="ico">⊙</span> میانه دو نقطه</button>
+        <button class="btn" id="btnLineTwoPoints"><span class="ico">╱</span> خط از دو نقطه</button>
+        <button class="btn" id="btnAngleTwoPoints"><span class="ico">∠</span> بردار بین دو نقطه</button>
+
+        <div class="sec">انتقال گروهی</div>
+        <div class="field">
+          <div class="frow"><label>dx</label><input type="number" id="groupDx" value="50" step="10"><label style="min-width:auto">dy</label><input type="number" id="groupDy" value="30" step="10"></div>
+        </div>
+        <div class="grid2">
+          <button class="btn" id="btnGroupTranslate"><span class="ico">↔️</span> انتقال گروهی</button>
+          <button class="btn" id="btnGroupRefY"><span class="ico">🪞</span> قرینه y گروهی</button>
+        </div>
+        <button class="btn" id="btnGroupRotate"><span class="ico">🔄</span> دوران گروهی</button>
+      </div>
+
+      <!-- قلم -->
+      <div class="pane" id="pane-pen">
+        <div class="sec">قلم آزاد</div>
+        <div class="info">✏️ با ماوس یا لمس بکشید. <b>قلم رها نمی‌شود</b> — برای تدریس روی شکل‌های موجود.</div>
+        <div class="grid2">
+          <button class="btn primary" id="btnPenOn"><span class="ico">🖊️</span> فعال‌کردن</button>
+          <button class="btn danger" id="btnPenOff"><span class="ico">🛑</span> غیرفعال</button>
+        </div>
+
+        <div class="sec">تنظیمات قلم</div>
+        <div class="field">
+          <div class="frow"><label>رنگ</label><input type="color" id="penColor" value="#f43f5e"><input type="text" id="penColorTxt" value="#f43f5e" class="wide"></div>
+          <div class="frow"><label>ضخامت</label><input type="range" id="penWidth" min="1" max="20" value="3"><input type="number" id="penWidthNum" value="3" min="1" max="20"></div>
+          <div class="frow"><label>شفافیت</label><input type="range" id="penAlpha" min="0.1" max="1" value="1" step="0.1"><input type="number" id="penAlphaNum" value="1" min="0.1" max="1" step="0.1" style="width:54px"></div>
+          <div class="frow"><label>آینه</label><input type="checkbox" id="penMirror"><span style="font-size:.68rem;color:#7ea6d8">رسم قرینه همزمان</span></div>
+        </div>
+
+        <div class="sec">مدیریت</div>
+        <div class="info" id="penInfo">هیچ رسمی وجود ندارد.</div>
+        <div class="grid2">
+          <button class="btn danger" id="btnPenClearLast"><span class="ico">↶</span> پاک‌کردن آخرین</button>
+          <button class="btn danger" id="btnPenClearAll"><span class="ico">🗑</span> پاک‌کردن همه</button>
+        </div>
+        <div class="grid2">
+          <button class="btn" id="btnPenUndo"><span class="ico">↶</span> یک قدم عقب</button>
+          <button class="btn" id="btnPenRedo"><span class="ico">↷</span> یک قدم جلو</button>
+        </div>
+        <button class="btn ok" id="btnPenToFreeLine"><span class="ico">〜</span> تبدیل آخرین رسم به خط آزاد</button>
+      </div>
+
+      <!-- ورودی -->
+      <div class="pane" id="pane-input">
+        <div class="sec">افزودن نقطه</div>
+        <div class="field">
+          <div class="frow"><label>x</label><input type="number" id="addX" value="0" step="10"><label style="min-width:auto">y</label><input type="number" id="addY" value="0" step="10"></div>
+          <button class="btn primary" id="btnAddByCoords" style="flex-direction:row;gap:6px;padding:6px"><span class="ico">＋</span> افزودن</button>
+        </div>
+
+        <div class="sec">جابجایی نقطه</div>
+        <div class="info" id="selInfo">نقطه‌ای انتخاب نشده.</div>
+        <div class="field">
+          <div class="frow"><label>x</label><input type="number" id="moveX" value="0" step="10"><label style="min-width:auto">y</label><input type="number" id="moveY" value="0" step="10"></div>
+          <button class="btn ok" id="btnMoveByCoords" style="flex-direction:row;gap:6px;padding:6px"><span class="ico">↦</span> جابجایی</button>
+        </div>
+
+        <div class="sec">خط تقارن</div>
+        <div class="field">
+          <div class="frow"><label>x₁</label><input type="number" id="lx1" value="-100" step="10"><label style="min-width:auto">y₁</label><input type="number" id="ly1" value="100" step="10"></div>
+          <div class="frow"><label>x₂</label><input type="number" id="lx2" value="100" step="10"><label style="min-width:auto">y₂</label><input type="number" id="ly2" value="-100" step="10"></div>
+          <button class="btn" id="btnSetLineByCoords" style="flex-direction:row;gap:6px;padding:6px"><span class="ico">╱</span> تنظیم</button>
+        </div>
+
+        <div class="sec">بردار انتقال</div>
+        <div class="field">
+          <div class="frow"><label>dx</label><input type="number" id="vx" value="100" step="10"><label style="min-width:auto">dy</label><input type="number" id="vy" value="50" step="10"></div>
+          <button class="btn" id="btnSetVecByCoords" style="flex-direction:row;gap:6px;padding:6px"><span class="ico">➤</span> تنظیم</button>
+        </div>
+
+        <div class="sec">مرکز دوران</div>
+        <div class="field">
+          <div class="frow"><label>cx</label><input type="number" id="rcx" value="0" step="10"><label style="min-width:auto">cy</label><input type="number" id="rcy" value="0" step="10"></div>
+          <button class="btn" id="btnSetRotByCoords" style="flex-direction:row;gap:6px;padding:6px"><span class="ico">🎯</span> تنظیم</button>
+        </div>
+      </div>
+
+      <!-- تبدیل -->
+      <div class="pane" id="pane-trans">
+        <div class="sec">دوران</div>
+        <div class="field">
+          <div class="frow"><label>زاویه</label><input type="range" id="rotRange" min="-180" max="180" value="90" step="1"><input type="number" id="rotNum" value="90" min="-180" max="180"></div>
+          <div class="frow"><label>مرکز</label><input type="text" id="rotCenterTxt" value="0, 0" class="wide"><button class="btn" style="padding:4px 7px;box-shadow:none;background:#223a58;font-size:.66rem" id="btnPickRot">🎯</button></div>
+        </div>
+
+        <div class="sec">تبدیل‌ها</div>
+        <div class="grid2">
+          <button class="btn" id="btnTranslate"><span class="ico">↔️</span> انتقال</button>
+          <button class="btn" id="btnRotate"><span class="ico">🔄</span> دوران</button>
+          <button class="btn" id="btnRefX"><span class="ico">🪞</span> تقارن x</button>
+          <button class="btn" id="btnRefY"><span class="ico">🪞</span> تقارن y</button>
+        </div>
+        <button class="btn primary" id="btnRefLine"><span class="ico">✨</span> تقارن نسبت به خط</button>
+
+        <div class="sec">تجانس</div>
+        <div class="field">
+          <div class="frow"><label>k</label><input type="range" id="scaleRange" min="0.2" max="3" value="1.5" step="0.1"><input type="number" id="scaleNum" value="1.5" min="0.2" max="3" step="0.1" style="width:54px"></div>
+          <button class="btn" id="btnScale"><span class="ico">⤢</span> اعمال</button>
+        </div>
+
+        <div class="sec">برآیند روی شکل</div>
+        <div class="field">
+          <div class="frow"><label>تکرار</label><input type="range" id="composeCount" min="1" max="10" value="2" step="1"><input type="number" id="composeNum" value="2" min="1" max="10"></div>
+        </div>
+        <div class="grid2">
+          <button class="btn" data-compose="translate">↔️ انتقال</button>
+          <button class="btn" data-compose="rotate">🔄 دوران</button>
+          <button class="btn" data-compose="refx">🪞 x</button>
+          <button class="btn" data-compose="refy">🪞 y</button>
+        </div>
+        <button class="btn primary" id="btnComposeLine"><span class="ico">✨</span> برآیند با خط</button>
+        <button class="btn primary" id="btnComposeMix"><span class="ico">⚡</span> برآیند ترکیبی</button>
+        <button class="btn danger" id="btnClearImage"><span class="ico">✕</span> پاک‌کردن تصویر</button>
+      </div>
+
+      <!-- برآیند -->
+      <div class="pane" id="pane-compose">
+        <div class="sec">کشیدن خط برآیند</div>
+        <div class="info">✏️ با این ابزار روی بوم خط بکشید تا نزدیک‌ترین خطوط آزاد پیدا شوند و برآیندشان محاسبه و رسم شود.</div>
+        <div class="grid2">
+          <button class="btn primary" id="btnSumLineDraw"><span class="ico">✏️</span> کشیدن خط برآیند</button>
+          <button class="btn danger" id="btnSumLineCancel"><span class="ico">✖</span> لغو</button>
+        </div>
+        <div class="info" id="sumLineResult">هنوز خطی کشیده نشده.</div>
+
+        <div class="sec">برآیند ۲ خط (دستی)</div>
+        <button class="btn primary" id="btnSumTwoLines"><span class="ico">➕</span> برآیند ۲ خط آخر</button>
+        <button class="btn" id="btnSumAllLines"><span class="ico">Σ</span> برآیند همه</button>
+        <button class="btn" id="btnParallelCheck"><span class="ico">∥</span> بررسی موازی/متقاطع</button>
+
+        <div class="sec">برآیند ۲ بردار</div>
+        <div class="field">
+          <div class="frow"><label>v₁</label><input type="number" id="bv1x" value="100" step="10"><input type="number" id="bv1y" value="0" step="10"></div>
+          <div class="frow"><label>v₂</label><input type="number" id="bv2x" value="50" step="10"><input type="number" id="bv2y" value="80" step="10"></div>
+          <button class="btn primary" id="btnSumVectors"><span class="ico">➕</span> برآیند v₁+v₂</button>
+        </div>
+        <button class="btn" id="btnSumVectorsDraw"><span class="ico">➤➤</span> کشیدن دو بردار و برآیند</button>
+
+        <div class="sec">برآیند ۲ تقارن</div>
+        <button class="btn primary" id="btnTwoReflSum"><span class="ico">🪞🪞</span> محاسبه</button>
+        <div class="info" id="twoReflResult">نتیجه اینجا نمایش داده می‌شود.</div>
+      </div>
+
+      <!-- تحلیل -->
+      <div class="pane" id="pane-analysis">
+        <div class="sec">زاویه‌های شکل</div>
+        <div class="info" id="anglesInfo">شکل انتخاب نشده.</div>
+        <div class="grid2">
+          <button class="btn" id="btnCalcAllAngles"><span class="ico">📐</span> محاسبه</button>
+          <button class="btn" id="btnAngleTypes"><span class="ico">📏</span> نوع زاویه</button>
+        </div>
+        <button class="btn" id="btnBisector"><span class="ico">✂</span> نیمساز</button>
+        <button class="btn" id="btnAngleBetweenLines"><span class="ico">∠</span> زاویه دو خط آخر</button>
+
+        <div class="sec">مثلث</div>
+        <button class="btn" id="btnTriangleSum"><span class="ico">△</span> مجموع زوایا</button>
+        <button class="btn" id="btnMakeEquilateral"><span class="ico">△</span> تولید مثلث متساوی‌الاضلاع</button>
+        <button class="btn" id="btnMakeRight"><span class="ico">⊿</span> تولید مثلث قائم‌الزاویه</button>
+
+        <div class="sec">محیط و مساحت</div>
+        <div class="info" id="perimAreaInfo">شکل انتخاب نشده.</div>
+        <div class="grid2">
+          <button class="btn" id="btnCalcPerim"><span class="ico">📏</span> محاسبه</button>
+          <button class="btn" id="btnAllSides"><span class="ico">📐</span> اضلاع</button>
+        </div>
+        <button class="btn" id="btnAllDiagonals"><span class="ico">／</span> قطرها</button>
+
+        <div class="sec">خروجی</div>
+        <div class="grid2">
+          <button class="btn" id="btnExportText"><span class="ico">📄</span> کپی مختصات</button>
+          <button class="btn" id="btnExportAnalysis"><span class="ico">📊</span> گزارش</button>
+        </div>
+      </div>
+
+      <!-- شکل‌ها -->
+      <div class="pane" id="pane-shapes">
+        <div class="sec">افزودن شکل <span class="add" id="addShapeBtn">＋</span></div>
+        <div id="shapeList"></div>
+        <div class="sec">تحلیل</div>
+        <div class="info" id="shapeAnalysis">شکلی انتخاب نشده.</div>
+        <div class="sec">عملیات روی شکل فعال</div>
+        <button class="btn ok" id="btnRenameActive" style="flex-direction:row;justify-content:center;gap:6px;padding:8px"><span class="ico">✏️</span> تغییر نام شکل فعال (F2)</button>
+        <div class="grid2">
+          <button class="btn" id="btnDistShapes"><span class="ico">📏</span> فاصله مراکز</button>
+          <button class="btn" id="btnRefShapeByShape"><span class="ico">🪞</span> قرینه نسبت به دیگری</button>
+        </div>
+        <button class="btn" id="btnMergeShapes"><span class="ico">🔗</span> ادغام</button>
+        <button class="btn" id="btnCompareShapes"><span class="ico">⚖️</span> مقایسه دو شکل</button>
+      </div>
+
+      <!-- ابزارها -->
+      <div class="pane" id="pane-tools">
+        <div class="sec">عملیات روی خطوط</div>
+        <div class="grid2">
+          <button class="btn" id="btnReflectLineByLine"><span class="ico">🪞</span> قرینه خط نسبت به خط دیگر</button>
+          <button class="btn" id="btnParallelFromPoint"><span class="ico">∥</span> موازی از نقطه</button>
+          <button class="btn" id="btnPerpFromPoint"><span class="ico">⊥</span> عمود از نقطه</button>
+          <button class="btn" id="btnBisectorTwoLines"><span class="ico">✂</span> نیمساز دو خط</button>
+        </div>
+        <button class="btn" id="btnSplitLine"><span class="ico">⁄</span> تقسیم خط به n قسمت</button>
+        <button class="btn" id="btnSlopeLine"><span class="ico">📐</span> شیب خط انتخاب‌شده</button>
+
+        <div class="sec">رسم اشکال</div>
+        <button class="btn" id="btnDrawCircle"><span class="ico">◯</span> رسم دایره</button>
+        <button class="btn" id="btnDrawArc"><span class="ico">◜</span> رسم کمان</button>
+        <button class="btn" id="btnDrawRect"><span class="ico">▭</span> رسم مستطیل</button>
+
+        <div class="sec">شبکه و راهنما</div>
+        <div class="field">
+          <div class="frow"><label>نقطه‌چین</label><input type="checkbox" id="dotGridCheck"><span style="font-size:.68rem;color:#7ea6d8">شبکه نقطه‌ای</span></div>
+        </div>
+      </div>
+
+      <!-- مدیریت -->
+      <div class="pane" id="pane-manage">
+        <div class="sec">تاریخچه</div>
+        <div class="grid2">
+          <button class="btn" id="btnUndo"><span class="ico">↶</span> بازگشت</button>
+          <button class="btn" id="btnRedo"><span class="ico">↷</span> جلو</button>
+        </div>
+        <div class="sec">کلیپ‌بورد</div>
+        <div class="grid3">
+          <button class="btn" id="btnCopy"><span class="ico">📋</span> کپی</button>
+          <button class="btn" id="btnCut"><span class="ico">✂</span> برش</button>
+          <button class="btn" id="btnPaste"><span class="ico">📥</span> چسباندن</button>
+        </div>
+        <div class="info" id="clipboardInfo">کلیپ‌بورد خالی.</div>
+
+        <div class="sec">حذف</div>
+        <button class="btn danger" id="btnDeleteSelected2" style="flex-direction:row;justify-content:center;gap:8px;padding:10px">
+          <span class="ico">🗑</span> حذف انتخاب‌شده‌ها (Delete)
+        </button>
+        <button class="btn" id="btnDeselect"><span class="ico">✖</span> برداشتن انتخاب</button>
+
+        <div class="sec">شکل اولیه</div>
+        <div class="grid2">
+          <button class="btn ok" id="btnReset"><span class="ico">⟲</span> بازنشانی</button>
+          <button class="btn danger" id="btnClearAll"><span class="ico">🗑</span> پاک‌کردن همه</button>
+        </div>
+        <button class="btn warn" id="btnSetDefault"><span class="ico">⭐</span> ذخیره به‌عنوان پیش‌فرض</button>
+
+        <div class="sec">پروژه</div>
+        <div class="grid2">
+          <button class="btn ok" id="btnSave"><span class="ico">💾</span> ذخیره</button>
+          <button class="btn" id="btnLoad"><span class="ico">📂</span> بارگذاری</button>
+        </div>
+        <button class="btn" id="btnExport"><span class="ico">🖼️</span> خروجی PNG</button>
+        <input type="file" id="fileInput" accept=".json" style="display:none">
+
+        <div class="sec">آمار</div>
+        <div class="info" id="statsInfo"></div>
+
+        <div class="sec">Autosave و cache</div>
+        <button class="btn warn" id="btnClearCache"><span class="ico">🧹</span> پاک‌کردن cache</button>
+      </div>
+
+      <div class="status" id="status">آماده است.</div>
+    </div>
+  </div>
+</div>
+
+<div class="help-modal" id="helpModal">
+  <div class="help-content">
+    <h2>📚 راهنمای کامل</h2>
+    <h3>⌨️ کلیدهای میان‌بر</h3>
+    <ul style="padding-right:18px;margin:0">
+      <li><kbd>Ctrl+Z</kbd> بازگشت · <kbd>Ctrl+Y</kbd> جلو</li>
+      <li><kbd>Ctrl+S</kbd> ذخیره · <kbd>Ctrl+O</kbd> بارگذاری</li>
+      <li><kbd>Ctrl+C</kbd> کپی · <kbd>Ctrl+X</kbd> برش · <kbd>Ctrl+V</kbd> چسباندن</li>
+      <li><kbd>Ctrl+D</kbd> تکثیر · <kbd>Ctrl+A</kbd> انتخاب همه · <kbd>Ctrl+Shift+A</kbd> لغو</li>
+      <li><kbd>Ctrl+G</kbd> گروه‌بندی · <kbd>Ctrl+R</kbd> بازنشانی</li>
+      <li><kbd>Ctrl+E</kbd> PNG · <kbd>Ctrl+H</kbd> راهنما · <kbd>Ctrl+P</kbd> قلم</li>
+      <li><kbd>Delete</kbd> حذف انتخاب‌شده‌ها · <kbd>Esc</kbd> لغو · <kbd>F1</kbd> راهنما · <kbd>F2</kbd> رینیم</li>
+    </ul>
+    <h3>✏️ تغییر نام (رینیم)</h3>
+    <p>سه راه: ۱) دابل‌کلیک روی نام شکل در لیست · ۲) دکمه ✏️ کنار نام · ۳) کلیک راست روی مرکز شکل → تغییر نام · ۴) دکمه «تغییر نام شکل فعال» در تب شکل‌ها · ۵) کلید <kbd>F2</kbd></p>
+    <h3>📏 فاصله بین دو نقطه از دو شکل مختلف</h3>
+    <p>دو نقطه را با <kbd>Shift+Click</kbd> انتخاب کنید (حتی از دو شکل مختلف) و روی «فاصله دو نقطه» کلیک کنید. حالا درست کار می‌کند!</p>
+    <button class="close-btn" onclick="document.getElementById('helpModal').classList.remove('open')">بستن</button>
+  </div>
+</div>
+
+<div class="ctx" id="ctxMenu"></div>
+
+<script>
+(function(){
+"use strict";
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = 720, H = 720, cx = W/2, cy = H/2;
+const COLORS = ['#ffb400','#22d3ee','#a3e635','#f472b6','#fb923c','#60a5fa','#c084fc'];
+const defaultShape = [{x:0,y:180},{x:-140,y:-110},{x:140,y:-110}];
+
+let S = {
+  shapes: [], activeShapeId: null, selectedVertex: null, selectedVertices: [],
+  selectedLines: [], selectedReflectLine: false, selectedVector: false,
+  image: null, reflectLine: null, vector: null,
+  freeLines: [], rotCenter: {x:0,y:0}, rotAngle: 90, scaleK: 1.5,
+  tool: 'move', dragIdx: -1, dragShapeId: null,
+  drawLine: false, lineStart: null, drawVec: false, vecStart: null,
+  drawFreeLine: false, _previewLine: null,
+  drawSumLine: false, sumLineStart: null, _previewSumLine: null,
+  drawVec1: false, drawVec2: false, vec1: null, vec2: null, tempVecStart: null,
+  drawRubber: false, rubberStart: null, _previewRubber: null,
+  pickRot: false, hoverVertex: null, hoverLine: -1,
+  history: [], future: [], transformCount: 0,
+  shapeCounter: 0, nextId: 1,
+  penActive: false, penStrokes: [], penCurrent: null,
+  penUndoStack: [],
+  penColor: '#f43f5e', penWidth: 3, penAlpha: 1, penMirror: false,
+  clipboard: null,
+  snapToGrid: false,
+  dotGrid: false,
+  zoom: 1,
+  panX: 0, panY: 0,
+  spaceDown: false,
+  panning: false,
+  panStart: null,
+  customDefault: null
+};
+
+function mathToCanvas(x, y){ return { x: cx + S.panX + x * S.zoom, y: cy + S.panY - y * S.zoom }; }
+function canvasToMath(px, py){ return { x: (px - cx - S.panX) / S.zoom, y: -(py - cy - S.panY) / S.zoom }; }
+
+function genId(){ return S.nextId++; }
+function findShape(id){ return S.shapes.find(s=>s.id === id); }
+function activeShape(){ return findShape(S.activeShapeId) || S.shapes[0] || null; }
+function center(verts){ if(!verts||!verts.length) return {x:0,y:0}; let sx=0,sy=0; verts.forEach(v=>{sx+=v.x;sy+=v.y;}); return {x:sx/verts.length, y:sy/verts.length}; }
+
+function countSelection(){
+  return S.selectedVertices.length + S.selectedLines.length + (S.selectedReflectLine?1:0) + (S.selectedVector?1:0);
+}
+
+function snapshot(){ return JSON.parse(JSON.stringify({
+  shapes:S.shapes, activeShapeId:S.activeShapeId,
+  image:S.image, reflectLine:S.reflectLine, vector:S.vector,
+  freeLines:S.freeLines, rotCenter:S.rotCenter, transformCount:S.transformCount,
+  penStrokes:S.penStrokes
+})); }
+function save(){ S.history.push(snapshot()); if(S.history.length>60) S.history.shift(); S.future=[]; updateUndoRedo(); updateStats(); }
+function restore(s){ Object.assign(S, s); S.selectedVertex=null; S.selectedVertices=[]; S.selectedLines=[]; S.selectedReflectLine=false; S.selectedVector=false; }
+function undo(){ if(!S.history.length){setStatus('⛔ چیزی برای بازگشت نیست.','warn');return;} S.future.push(snapshot()); restore(S.history.pop()); refreshAll(); setStatus('↶ بازگشت.'); }
+function redo(){ if(!S.future.length){setStatus('⛔ چیزی برای جلو نیست.','warn');return;} S.history.push(snapshot()); restore(S.future.pop()); refreshAll(); setStatus('↷ جلو.'); }
+function updateUndoRedo(){ document.getElementById('btnUndo').disabled = !S.history.length; document.getElementById('btnRedo').disabled = !S.future.length; }
+function updateStats(){ const el = document.getElementById('statsInfo'); if(!el) return; const v = S.shapes.reduce((a,s)=>a+s.verts.length,0); el.innerHTML = `شکل‌ها: <b>${S.shapes.length}</b> · رئوس: <b>${v}</b> · خطوط آزاد: <b>${S.freeLines.length}</b> · رسم‌ها: <b>${S.penStrokes.length}</b> · تبدیل: <b>${S.transformCount}</b>`; }
+function setStatus(msg, type){ const el=document.getElementById('status'); if(!el) return; el.className='status'+(type?' '+type:''); el.innerHTML=msg; clearTimeout(setStatus._t); setStatus._t=setTimeout(()=>el.className='status',5500); }
+
+// Autosave
+const STORAGE_KEY = 'geo-lab-autosave-v4';
+const DEFAULT_KEY = 'geo-lab-default-v1';
+function autosave(){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      shapes:S.shapes, activeShapeId:S.activeShapeId,
+      image:S.image, reflectLine:S.reflectLine, vector:S.vector,
+      freeLines:S.freeLines, rotCenter:S.rotCenter, transformCount:S.transformCount,
+      penStrokes:S.penStrokes, shapeCounter:S.shapeCounter, nextId:S.nextId
+    }));
+    const badge = document.getElementById('autosaveBadge');
+    if(badge){ badge.classList.add('show'); setTimeout(()=>badge.classList.remove('show'), 1500); }
+  } catch(e){}
+}
+setInterval(autosave, 30000);
+function loadAutosave(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return false;
+    const d = JSON.parse(raw);
+    if(!d.shapes || !d.shapes.length) return false;
+    S.shapes = d.shapes; S.activeShapeId = d.activeShapeId;
+    S.image = d.image; S.reflectLine = d.reflectLine; S.vector = d.vector;
+    S.freeLines = d.freeLines || []; S.rotCenter = d.rotCenter || {x:0,y:0};
+    S.transformCount = d.transformCount || 0; S.shapeCounter = d.shapeCounter || 0;
+    S.nextId = d.nextId || 1;
+    S.penStrokes = d.penStrokes || [];
+    return true;
+  } catch(e){ return false; }
+}
+
+// ============ رسم ============
+function drawGrid(){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  ctx.strokeStyle="#eef3fa"; ctx.lineWidth=1;
+  for(let i=0;i<=W;i+=40){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,H); ctx.stroke(); }
+  for(let i=0;i<=H;i+=40){ ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(W,i); ctx.stroke(); }
+  if(S.dotGrid){
+    ctx.fillStyle = '#cbd5e1';
+    for(let i=0;i<=W;i+=20) for(let j=0;j<=H;j+=20){
+      ctx.beginPath(); ctx.arc(i, j, 1.2, 0, Math.PI*2); ctx.fill();
+    }
+  }
+  const originPx = cx + S.panX;
+  const originPy = cy + S.panY;
+  ctx.strokeStyle="#c2d2e6"; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(originPx, 0); ctx.lineTo(originPx, H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, originPy); ctx.lineTo(W, originPy); ctx.stroke();
+  ctx.fillStyle="#9bb2cf"; ctx.font="10px monospace";
+  for(let i=-320;i<=320;i+=40){
+    if(i===0) continue;
+    const p = mathToCanvas(i, 0);
+    const py = mathToCanvas(0, -i);
+    if(p.x > 0 && p.x < W) ctx.fillText(i, p.x-10, originPy+14);
+    if(py.y > 0 && py.y < H) ctx.fillText(i, originPx-32, py.y+3);
+  }
+  ctx.restore();
+}
+
+function drawShape(shape, isImage){
+  if(!shape.verts || !shape.verts.length) return;
+  const isActive = shape.id === S.activeShapeId;
+  const color = isImage ? '#7b5cff' : shape.color;
+  const verts = shape.verts;
+  ctx.save();
+  ctx.globalAlpha = isImage ? 0.55 : 1;
+  if(verts.length >= 2){
+    ctx.beginPath();
+    const p0 = mathToCanvas(verts[0].x, verts[0].y);
+    ctx.moveTo(p0.x, p0.y);
+    for(let i=1;i<verts.length;i++){
+      const p = mathToCanvas(verts[i].x, verts[i].y);
+      ctx.lineTo(p.x, p.y);
+    }
+    if(verts.length >= 3) ctx.closePath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = (isActive || isImage ? 3 : 2) * Math.max(0.5, S.zoom);
+    ctx.setLineDash(isImage ? [8,8] : []);
+    ctx.stroke(); ctx.setLineDash([]);
+    if(verts.length >= 3){ ctx.fillStyle = color + '22'; ctx.fill(); }
+  }
+  verts.forEach((v,i)=>{
+    const isHover = S.hoverVertex && S.hoverVertex.shapeId === shape.id && S.hoverVertex.idx === i;
+    const isSel = (S.selectedVertex && S.selectedVertex.shapeId === shape.id && S.selectedVertex.idx === i) ||
+                  S.selectedVertices.some(x=>x.shapeId === shape.id && x.idx === i);
+    const p = mathToCanvas(v.x, v.y);
+    const r = (isSel ? 10 : (isHover ? 8 : 6)) * Math.max(0.7, S.zoom * 0.7);
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI*2);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = isSel ? '#4f8bff' : '#fff'; ctx.lineWidth = isSel ? 3 : 2; ctx.stroke();
+    if(!isImage){
+      ctx.fillStyle="#0f172a"; ctx.font=`bold ${Math.round(12*Math.max(0.8, S.zoom))}px Segoe UI`;
+      ctx.fillText(`P${i+1}`, p.x+9, p.y-9);
+    }
+  });
+  if(!isImage && verts.length > 0){
+    const c = center(verts);
+    const p = mathToCanvas(c.x, c.y);
+    ctx.fillStyle = color;
+    ctx.font = `bold ${Math.round(13*Math.max(0.8, S.zoom))}px Segoe UI`;
+    ctx.fillText(shape.name, p.x+12, p.y-8);
+  }
+  ctx.restore();
+}
+
+function drawFreeLines(){
+  S.freeLines.forEach((l,i)=>{
+    const hov = i === S.hoverLine;
+    const isSum = l.isSum === true;
+    const isSelected = S.selectedLines.includes(i);
+    const pa = mathToCanvas(l.a.x, l.a.y);
+    const pb = mathToCanvas(l.b.x, l.b.y);
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y);
+    let color = isSum ? '#22c55e' : (hov ? '#60a5fa' : '#94a3b8');
+    if(isSelected) color = '#f43f5e';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = (isSelected ? 4 : (isSum ? 3.5 : (hov ? 3.5 : 2))) * Math.max(0.5, S.zoom);
+    if(isSum) ctx.setLineDash([]);
+    else ctx.setLineDash([6,4]);
+    ctx.stroke(); ctx.setLineDash([]);
+    [pa, pb].forEach(p=>{
+      ctx.beginPath(); ctx.arc(p.x, p.y, (isSum ? 6 : (hov?6:4)) * Math.max(0.6, S.zoom*0.7), 0, Math.PI*2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    });
+    if(isSum){
+      const mid = {x: (pa.x+pb.x)/2, y: (pa.y+pb.y)/2};
+      ctx.fillStyle = '#22c55e';
+      ctx.font = `bold ${Math.round(11*Math.max(0.9, S.zoom))}px Segoe UI`;
+      ctx.fillText('برآیند', mid.x + 8, mid.y - 6);
+    }
+    ctx.restore();
+  });
+}
+
+function drawReflectLine(){
+  if(!S.reflectLine) return;
+  const {a,b} = S.reflectLine;
+  const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy); if(len<1) return;
+  const ux=dx/len, uy=dy/len, ext=2000;
+  const pa = mathToCanvas(a.x-ux*ext, a.y-uy*ext);
+  const pb = mathToCanvas(a.x+ux*ext, a.y+uy*ext);
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y);
+  ctx.strokeStyle= S.selectedReflectLine ? '#f43f5e' : "#22d3ee";
+  ctx.lineWidth= (S.selectedReflectLine ? 4 : 2.5)*Math.max(0.5, S.zoom);
+  ctx.setLineDash([10,6]); ctx.stroke(); ctx.setLineDash([]);
+  [a,b].forEach(p=>{
+    const pp = mathToCanvas(p.x, p.y);
+    ctx.beginPath(); ctx.arc(pp.x, pp.y, 5*Math.max(0.6, S.zoom*0.7), 0, Math.PI*2);
+    ctx.fillStyle= S.selectedReflectLine ? '#f43f5e' : "#22d3ee"; ctx.fill();
+    ctx.strokeStyle="#fff"; ctx.lineWidth=1.5; ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawVector(){
+  if(!S.vector) return;
+  const sh = activeShape();
+  const start = sh && sh.verts.length ? sh.verts[0] : {x:0,y:0};
+  drawArrow(start, {x:start.x+S.vector.x, y:start.y+S.vector.y}, S.selectedVector ? '#f43f5e' : "#f43f5e");
+}
+function drawPreviewVec(){
+  if(!S.drawVec || !S.vecStart || !S.preview) return;
+  drawArrow(S.vecStart, S.preview, "#f43f5e88");
+}
+function drawArrow(p1,p2,color){
+  const a = mathToCanvas(p1.x, p1.y);
+  const b = mathToCanvas(p2.x, p2.y);
+  ctx.save();
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=2.5*Math.max(0.5, S.zoom);
+  ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  const ang=Math.atan2(b.y-a.y, b.x-a.x), L=14*Math.max(0.7, S.zoom);
+  ctx.beginPath(); ctx.moveTo(b.x,b.y);
+  ctx.lineTo(b.x-L*Math.cos(ang-0.4), b.y-L*Math.sin(ang-0.4));
+  ctx.lineTo(b.x-L*Math.cos(ang+0.4), b.y-L*Math.sin(ang+0.4));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function drawRotCenter(){
+  const p = mathToCanvas(S.rotCenter.x, S.rotCenter.y);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(p.x, p.y, 7*Math.max(0.6, S.zoom*0.7), 0, Math.PI*2);
+  ctx.fillStyle="#a35cff"; ctx.fill();
+  ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle="#a35cff"; ctx.font=`bold ${Math.round(12*Math.max(0.8, S.zoom))}px Segoe UI`;
+  ctx.fillText("↻", p.x+10, p.y-8);
+  ctx.restore();
+}
+
+function drawPenStrokes(){
+  S.penStrokes.forEach(stroke=>{
+    if(stroke.points.length < 1) return;
+    ctx.save();
+    ctx.globalAlpha = stroke.alpha;
+    ctx.strokeStyle = stroke.color;
+    ctx.lineWidth = stroke.width * Math.max(0.5, S.zoom);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const p0 = mathToCanvas(stroke.points[0].x, stroke.points[0].y);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    if(stroke.points.length === 1){
+      ctx.arc(p0.x, p0.y, stroke.width/2, 0, Math.PI*2);
+      ctx.fillStyle = stroke.color;
+      ctx.fill();
+    } else {
+      for(let i=1;i<stroke.points.length;i++){
+        const p = mathToCanvas(stroke.points[i].x, stroke.points[i].y);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+  if(S.penCurrent && S.penCurrent.points.length > 0){
+    ctx.save();
+    ctx.globalAlpha = S.penCurrent.alpha;
+    ctx.strokeStyle = S.penCurrent.color;
+    ctx.lineWidth = S.penCurrent.width * Math.max(0.5, S.zoom);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const p0 = mathToCanvas(S.penCurrent.points[0].x, S.penCurrent.points[0].y);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    for(let i=1;i<S.penCurrent.points.length;i++){
+      const p = mathToCanvas(S.penCurrent.points[i].x, S.penCurrent.points[i].y);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function render(){
+  drawGrid();
+  if(S.image && S.image.verts) drawShape({id:'img',name:'تصویر',color:'#7b5cff',verts:S.image.verts}, true);
+  S.shapes.forEach(sh=>drawShape(sh, false));
+  drawFreeLines();
+  drawReflectLine();
+  drawVector();
+  drawPreviewVec();
+  drawRotCenter();
+  drawPenStrokes();
+  if(S._previewLine){
+    const a = mathToCanvas(S._previewLine.a.x, S._previewLine.a.y);
+    const b = mathToCanvas(S._previewLine.b.x, S._previewLine.b.y);
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle='#94a3b888'; ctx.lineWidth=2*Math.max(0.5, S.zoom);
+    ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+  }
+  if(S._previewSumLine){
+    const a = mathToCanvas(S._previewSumLine.a.x, S._previewSumLine.a.y);
+    const b = mathToCanvas(S._previewSumLine.b.x, S._previewSumLine.b.y);
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle='#22c55eaa'; ctx.lineWidth=3*Math.max(0.5, S.zoom);
+    ctx.setLineDash([8,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+  }
+  if(S._previewRubber){
+    const a = mathToCanvas(S._previewRubber.a.x, S._previewRubber.a.y);
+    const b = mathToCanvas(S._previewRubber.b.x, S._previewRubber.b.y);
+    ctx.save();
+    ctx.fillStyle = 'rgba(79,139,255,.15)';
+    ctx.strokeStyle = '#4f8bff';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5,3]);
+    ctx.fillRect(Math.min(a.x,b.x), Math.min(a.y,b.y), Math.abs(b.x-a.x), Math.abs(b.y-a.y));
+    ctx.strokeRect(Math.min(a.x,b.x), Math.min(a.y,b.y), Math.abs(b.x-a.x), Math.abs(b.y-a.y));
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+}
+
+// ============ UI ============
+function refreshAll(){
+  render(); updateCoords(); updateShapeList(); updateLineList();
+  updateSelInfo(); updateStats(); updateUndoRedo(); updatePenInfo(); updateClipboardInfo();
+  updateSelectionBadge(); updateSelectionInfo();
+}
+
+function updateSelectionBadge(){
+  const el = document.getElementById('selectionBadge');
+  if(!el) return;
+  const n = countSelection();
+  if(n > 0){ el.textContent = `${n} انتخاب`; el.classList.add('show'); }
+  else el.classList.remove('show');
+}
+
+function updateSelectionInfo(){
+  const el = document.getElementById('selectionInfo');
+  if(!el) return;
+  const n = countSelection();
+  if(n === 0){ el.innerHTML = 'هیچ شیئی انتخاب نشده.'; return; }
+  const parts = [];
+  if(S.selectedVertices.length) parts.push(`<b>${S.selectedVertices.length}</b> رأس`);
+  if(S.selectedLines.length) parts.push(`<b>${S.selectedLines.length}</b> خط`);
+  if(S.selectedReflectLine) parts.push('خط تقارن');
+  if(S.selectedVector) parts.push('بردار');
+  el.innerHTML = `✅ انتخاب‌شده: ${parts.join(' · ')}`;
+  // اگر دقیقاً ۲ نقطه انتخاب شده، خلاصه فاصله را هم نشان بده
+  if(S.selectedVertices.length === 2){
+    const p1 = getSelectedPoint(0);
+    const p2 = getSelectedPoint(1);
+    if(p1 && p2){
+      const d = Math.hypot(p2.v.x-p1.v.x, p2.v.y-p1.v.y);
+      el.innerHTML += `<br>📏 فاصله: <b>${d.toFixed(2)}</b> (از «${p1.sh.name}» و «${p2.sh.name}»)`;
+    }
+  }
+}
+
+function getSelectedPoint(i){
+  const sv = S.selectedVertices[i];
+  if(!sv) return null;
+  const sh = findShape(sv.shapeId);
+  if(!sh) return null;
+  return {sh, v: sh.verts[sv.idx], idx: sv.idx};
+}
+
+function updateCoords(){
+  const el = document.getElementById('coordList');
+  if(!el) return;
+  if(!S.shapes.length){ el.innerHTML = '<div style="color:#6f8fb5;text-align:center;padding:6px;font-size:.7rem">شکلی وجود ندارد</div>'; return; }
+  let html = '';
+  S.shapes.forEach(sh=>{
+    html += `<div style="color:${sh.color};font-size:.66rem;margin:3px 0 2px;font-weight:700">${sh.name}</div>`;
+    sh.verts.forEach((v,i)=>{
+      const isSel = S.selectedVertex && S.selectedVertex.shapeId === sh.id && S.selectedVertex.idx === i
+        || S.selectedVertices.some(x=>x.shapeId===sh.id && x.idx===i);
+      html += `<div class="citem ${isSel?'sel':''}" data-sid="${sh.id}" data-idx="${i}"><span class="k">P${i+1}</span><span class="v">(${Math.round(v.x)}, ${Math.round(v.y)})</span></div>`;
+    });
+  });
+  if(S.image && S.image.verts){
+    html += `<div style="color:#7b5cff;font-size:.66rem;margin:3px 0 2px;font-weight:700">تصویر</div>`;
+    S.image.verts.forEach((v,i)=>{ html += `<div class="citem img"><span class="k">P'${i+1}</span><span class="v">(${Math.round(v.x)}, ${Math.round(v.y)})</span></div>`; });
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('.citem[data-sid]').forEach(el2=>{
+    el2.onclick = (e)=>{
+      const sid=+el2.dataset.sid, idx=+el2.dataset.idx;
+      if(e.shiftKey || e.ctrlKey || e.metaKey){
+        const exists = S.selectedVertices.findIndex(x=>x.shapeId===sid && x.idx===idx);
+        if(exists === -1) S.selectedVertices.push({shapeId:sid, idx});
+        else S.selectedVertices.splice(exists, 1);
+      } else {
+        S.activeShapeId=sid; S.selectedVertex={shapeId:sid, idx};
+        S.selectedVertices = [];
+      }
+      refreshAll();
+    };
+  });
+}
+
+function updateShapeList(){
+  const el = document.getElementById('shapeList');
+  if(!el) return;
+  if(!S.shapes.length){ el.innerHTML = '<div style="color:#6f8fb5;font-size:.7rem;text-align:center;padding:4px">شکلی وجود ندارد</div>'; return; }
+  el.innerHTML = S.shapes.map(sh=>`
+    <div class="shape-item ${sh.id===S.activeShapeId?'active':''}" data-id="${sh.id}">
+      <span class="dot" style="background:${sh.color}"></span>
+      <span class="nm" data-id="${sh.id}" title="دابل‌کلیک برای تغییر نام">${sh.name}</span>
+      <span class="ren" data-id="${sh.id}">✏️</span>
+      <span class="cnt">${sh.verts.length}</span>
+    </div>`).join('');
+  el.querySelectorAll('.shape-item').forEach(it=>{
+    it.onclick = (e)=>{
+      if(e.target.classList.contains('ren')) return;
+      if(e.target.classList.contains('nm')) return;
+      S.activeShapeId=+it.dataset.id; S.selectedVertex=null; S.selectedVertices=[]; refreshAll(); updateShapeAnalysis(); updateAnglesInfo(); updatePerimAreaInfo();
+    };
+  });
+  // دابل‌کلیک روی نام → رینیم
+  el.querySelectorAll('.nm').forEach(nm=>{
+    nm.ondblclick = (e)=>{
+      e.stopPropagation();
+      startRenameShape(+nm.dataset.id, nm);
+    };
+  });
+  // کلیک روی دکمه ✏️
+  el.querySelectorAll('.ren').forEach(btn=>{
+    btn.onclick = (e)=>{
+      e.stopPropagation();
+      startRenameShape(+btn.dataset.id);
+    };
+  });
+}
+
+function startRenameShape(shapeId, spanEl){
+  const sh = findShape(shapeId);
+  if(!sh) return;
+  if(spanEl){
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = sh.name;
+    input.className = 'nm-input';
+    spanEl.replaceWith(input);
+    input.focus();
+    input.select();
+    const finish = (saveIt)=>{
+      if(saveIt && input.value.trim()){
+        const newName = input.value.trim();
+        if(newName !== sh.name){ save(); sh.name = newName; setStatus(`✏️ نام به «${newName}» تغییر کرد.`,'ok'); }
+      }
+      refreshAll();
+    };
+    input.onblur = ()=>finish(true);
+    input.onkeydown = (ev)=>{
+      if(ev.key === 'Enter'){ ev.preventDefault(); input.blur(); }
+      if(ev.key === 'Escape'){ ev.preventDefault(); input.value = sh.name; input.blur(); }
+    };
+  } else {
+    const newName = prompt('نام جدید شکل:', sh.name);
+    if(newName && newName.trim()){
+      save(); sh.name = newName.trim();
+      refreshAll();
+      setStatus(`✏️ نام به «${sh.name}» تغییر کرد.`,'ok');
+    }
+  }
+}
+
+function renameActiveShape(){
+  const sh = activeShape();
+  if(!sh){ setStatus('⚠️ شکل فعالی وجود ندارد.','warn'); return; }
+  const newName = prompt('نام جدید شکل:', sh.name);
+  if(newName && newName.trim() && newName.trim() !== sh.name){
+    save();
+    sh.name = newName.trim();
+    refreshAll();
+    setStatus(`✏️ نام به «${sh.name}» تغییر کرد.`,'ok');
+  }
+}
+
+function updateLineList(){
+  const el = document.getElementById('lineList');
+  if(!el) return;
+  if(!S.freeLines.length){ el.innerHTML = '<div style="color:#6f8fb5;font-size:.66rem;text-align:center;padding:3px">خط آزادی وجود ندارد</div>'; return; }
+  el.innerHTML = S.freeLines.map((l,i)=>{
+    const isSel = S.selectedLines.includes(i);
+    return `<div class="citem" style="border-right-color:${isSel?'#f43f5e':(l.isSum?'#22c55e':'#94a3b8')};font-size:.66rem;${isSel?'background:#2a3b5a':''}">
+      <span class="k">${l.isSum?'برآیند':'خط'} ${i+1}</span>
+      <span class="v">(${Math.round(l.a.x)},${Math.round(l.a.y)})→(${Math.round(l.b.x)},${Math.round(l.b.y)})</span>
+    </div>`;
+  }).join('');
+}
+
+function updateShapeAnalysis(){
+  const el = document.getElementById('shapeAnalysis');
+  const sh = activeShape();
+  if(!el) return;
+  if(!sh || sh.verts.length < 3){ el.innerHTML = sh ? 'کمتر از ۳ رأس.' : 'شکلی انتخاب نشده.'; return; }
+  const a = polyArea(sh.verts), p = polyPerimeter(sh.verts), c = center(sh.verts);
+  el.innerHTML = `شکل: <b style="color:${sh.color}">${sh.name}</b><br>مساحت: <b>${Math.abs(a).toFixed(1)}</b> · محیط: <b>${p.toFixed(1)}</b><br>مرکز: <b>(${c.x.toFixed(1)}, ${c.y.toFixed(1)})</b>`;
+}
+
+function updateSelInfo(){
+  const el = document.getElementById('selInfo');
+  if(!el) return;
+  if(!S.selectedVertex){ el.innerHTML = 'نقطه‌ای انتخاب نشده.'; document.getElementById('moveX').value=0; document.getElementById('moveY').value=0; return; }
+  const sh = findShape(S.selectedVertex.shapeId); if(!sh) return;
+  const v = sh.verts[S.selectedVertex.idx];
+  el.innerHTML = `نقطه: <b style="color:${sh.color}">${sh.name} · P${S.selectedVertex.idx+1}</b> — (${Math.round(v.x)}, ${Math.round(v.y)})`;
+  document.getElementById('moveX').value = Math.round(v.x);
+  document.getElementById('moveY').value = Math.round(v.y);
+}
+
+function updatePenInfo(){
+  const el = document.getElementById('penInfo');
+  if(!el) return;
+  if(!S.penStrokes.length){ el.innerHTML = 'هیچ رسمی وجود ندارد.'; return; }
+  const total = S.penStrokes.reduce((a,s)=>a+s.points.length, 0);
+  el.innerHTML = `تعداد رسم‌ها: <b>${S.penStrokes.length}</b> · مجموع نقاط: <b>${total}</b>`;
+}
+
+function updateClipboardInfo(){
+  const el = document.getElementById('clipboardInfo');
+  if(!el) return;
+  if(!S.clipboard){ el.innerHTML = 'کلیپ‌بورد خالی.'; return; }
+  const t = S.clipboard.type;
+  if(t === 'vertex') el.innerHTML = `📋 یک نقطه کپی شده: (${Math.round(S.clipboard.data.x)}, ${Math.round(S.clipboard.data.y)})`;
+  else if(t === 'shape') el.innerHTML = `📋 یک شکل کپی شده: «${S.clipboard.data.name}»`;
+  else if(t === 'multi') el.innerHTML = `📋 ${S.clipboard.data.items.length} شیء کپی شده.`;
+  else el.innerHTML = '📋 محتوا در کلیپ‌بورد.';
+}
+
+function updateZoomBadge(){
+  const el = document.getElementById('zoomBadge');
+  if(el) el.textContent = `زوم: ${Math.round(S.zoom * 100)}%`;
+}
+
+// ============ محاسبات ============
+function polyArea(v){ let a=0; for(let i=0;i<v.length;i++){ const j=(i+1)%v.length; a += v[i].x*v[j].y - v[j].x*v[i].y; } return a/2; }
+function polyPerimeter(v){ let p=0; for(let i=0;i<v.length;i++){ const j=(i+1)%v.length; p += Math.hypot(v[j].x-v[i].x, v[j].y-v[i].y); } return p; }
+function reflectPoint(p,a,b){ const dx=b.x-a.x, dy=b.y-a.y, len2=dx*dx+dy*dy; if(len2<1e-9) return {...p}; const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/len2; const pr={x:a.x+t*dx, y:a.y+t*dy}; return {x:2*pr.x-p.x, y:2*pr.y-p.y}; }
+function reflectShape(verts, line){ return verts.map(p=>reflectPoint(p, line.a, line.b)); }
+function rotatePoint(p,c,deg){ const r=deg*Math.PI/180, co=Math.cos(r), si=Math.sin(r); const dx=p.x-c.x, dy=p.y-c.y; return {x:c.x+dx*co-dy*si, y:c.y+dx*si+dy*co}; }
+function rotateShape(vs,c,d){ return vs.map(p=>rotatePoint(p,c,d)); }
+function scaleShape(vs,c,k){ return vs.map(p=>({x:c.x+(p.x-c.x)*k, y:c.y+(p.y-c.y)*k})); }
+function translateShape(vs,v){ return vs.map(p=>({x:p.x+v.x, y:p.y+v.y})); }
+function centralSymPoint(p, c){ return {x:2*c.x-p.x, y:2*c.y-p.y}; }
+function distToSegment(p,a,b){ const dx=b.x-a.x, dy=b.y-a.y, len2=dx*dx+dy*dy; if(len2<1e-9) return Math.hypot(p.x-a.x,p.y-a.y); let t=((p.x-a.x)*dx+(p.y-a.y)*dy)/len2; t=Math.max(0,Math.min(1,t)); return Math.hypot(p.x-(a.x+t*dx), p.y-(a.y+t*dy)); }
+function angleBetween(v1, v2){ const dot = v1.x*v2.x + v1.y*v2.y; const m1 = Math.hypot(v1.x,v1.y), m2 = Math.hypot(v2.x,v2.y); if(m1<1e-9||m2<1e-9) return 0; let c = dot/(m1*m2); c = Math.max(-1, Math.min(1, c)); return Math.acos(c)*180/Math.PI; }
+function vertexAngle(A,B,C){ return angleBetween({x:A.x-B.x,y:A.y-B.y},{x:C.x-B.x,y:C.y-B.y}); }
+function lineIntersection(l1,l2){ const x1=l1.a.x,y1=l1.a.y,x2=l1.b.x,y2=l1.b.y; const x3=l2.a.x,y3=l2.a.y,x4=l2.b.x,y4=l2.b.y; const den=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4); if(Math.abs(den)<1e-9) return null; const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/den; return {x:x1+t*(x2-x1), y:y1+t*(y2-y1)}; }
+function areLinesParallel(l1,l2){ const d1={x:l1.b.x-l1.a.x,y:l1.b.y-l1.a.y}, d2={x:l2.b.x-l2.a.x,y:l2.b.y-l2.a.y}; const c=d1.x*d2.y-d1.y*d2.x; return Math.abs(c)<1e-6; }
+function lineDistance(l1,l2){ const A=l1.a, B=l1.b; const dx=B.x-A.x, dy=B.y-A.y; const len=Math.hypot(dx,dy); if(len<1e-9) return 0; const nx=-dy/len, ny=dx/len; return Math.abs((l2.a.x-A.x)*nx+(l2.a.y-A.y)*ny); }
+function lineSlope(l){ const dx = l.b.x-l.a.x; if(Math.abs(dx)<1e-9) return Infinity; return (l.b.y-l.a.y)/dx; }
+function findClosestLinesToSegment(a, b, maxDist = 80){
+  const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+  const scored = S.freeLines.map((line, idx) => ({idx, d: distToSegment(mid, line.a, line.b), line}))
+    .filter(x => x.d <= maxDist).sort((x, y) => x.d - y.d);
+  return scored.slice(0, 2).map(x => x.line);
+}
+
+// ============ عملیات ============
+function doApplyToActive(fn, name){
+  const sh = activeShape(); if(!sh){ setStatus('⚠️ ابتدا شکلی بسازید.','warn'); return; }
+  save(); sh.verts = fn(sh.verts); S.image = null; S.transformCount++;
+  refreshAll(); setStatus(`✅ ${name} روی «${sh.name}».`);
+}
+function doTranslate(){ if(!S.vector){setStatus('⚠️ بردار تعریف نشده.','warn');return;} doApplyToActive(vs=>translateShape(vs, S.vector), `انتقال`); }
+function doRotate(){ const ang=parseFloat(document.getElementById('rotNum').value)||90; doApplyToActive(vs=>rotateShape(vs, S.rotCenter, ang), `دوران ${ang}°`); }
+function doRefX(){ doApplyToActive(vs=>vs.map(p=>({x:p.x,y:-p.y})), 'تقارن x'); }
+function doRefY(){ doApplyToActive(vs=>vs.map(p=>({x:-p.x,y:p.y})), 'تقارن y'); }
+function doRefLine(){ if(!S.reflectLine){setStatus('⚠️ خط تعریف نشده.','warn');return;} doApplyToActive(vs=>reflectShape(vs, S.reflectLine), 'تقارن نسبت به خط'); }
+function doScale(){ const k=parseFloat(document.getElementById('scaleNum').value)||1.5; doApplyToActive(vs=>scaleShape(vs, S.rotCenter, k), `تجانس k=${k}`); }
+
+function doCompose(type){
+  const sh = activeShape(); if(!sh){setStatus('⚠️ شکلی نیست.','warn');return;}
+  const n = parseInt(document.getElementById('composeNum').value)||2;
+  save(); let r = JSON.parse(JSON.stringify(sh.verts));
+  for(let i=0;i<n;i++){
+    if(type==='translate'){ if(!S.vector){setStatus('⚠️ بردار لازم.','warn');return;} r = translateShape(r, S.vector); }
+    else if(type==='rotate'){ const ang=parseFloat(document.getElementById('rotNum').value)||90; r = rotateShape(r, S.rotCenter, ang); }
+    else if(type==='refx'){ r = r.map(p=>({x:p.x,y:-p.y})); }
+    else if(type==='refy'){ r = r.map(p=>({x:-p.x,y:p.y})); }
+  }
+  S.image = {verts: r}; S.transformCount += n;
+  refreshAll(); setStatus(`⚡ برآیند ${n} بار.`);
+}
+function doComposeLine(){
+  if(!S.reflectLine){setStatus('⚠️ خط لازم.','warn');return;}
+  const sh = activeShape(); if(!sh) return;
+  const n = parseInt(document.getElementById('composeNum').value)||2;
+  save(); let r = JSON.parse(JSON.stringify(sh.verts));
+  for(let i=0;i<n;i++) r = reflectShape(r, S.reflectLine);
+  S.image = {verts: r}; S.transformCount += n; refreshAll(); setStatus(`⚡ برآیند ${n} بار خط.`);
+}
+function doComposeMix(){
+  const sh = activeShape(); if(!sh) return;
+  if(!S.vector){setStatus('⚠️ بردار لازم.','warn');return;}
+  const ang = parseFloat(document.getElementById('rotNum').value)||90;
+  save(); let r = translateShape(sh.verts, S.vector); r = rotateShape(r, S.rotCenter, ang); r = translateShape(r, S.vector);
+  S.image = {verts: r}; S.transformCount += 3; refreshAll(); setStatus('⚡ برآیند ترکیبی.');
+}
+
+function createShape(name, verts, color){
+  const sh = { id:genId(), name: name || `شکل ${++S.shapeCounter}`, color: color || COLORS[S.shapes.length%COLORS.length], verts: verts.map(v=>({x:v.x,y:v.y})) };
+  S.shapes.push(sh); S.activeShapeId = sh.id; return sh;
+}
+function addNewShape(){
+  save();
+  const color = COLORS[S.shapes.length%COLORS.length];
+  const off = (S.shapes.length%4)*40 - 60;
+  createShape(null, [{x:off,y:140-off},{x:off-100,y:-100},{x:off+100,y:-100}], color);
+  refreshAll(); setStatus('➕ شکل جدید اضافه شد.');
+}
+
+// ============ حذف گروهی ============
+function deleteSelected(){
+  const n = countSelection();
+  if(n === 0){ setStatus('⚠️ هیچ شیئی انتخاب نشده.','warn'); return; }
+  save();
+  const byShape = {};
+  S.selectedVertices.forEach(sv => {
+    if(!byShape[sv.shapeId]) byShape[sv.shapeId] = [];
+    byShape[sv.shapeId].push(sv.idx);
+  });
+  Object.keys(byShape).forEach(sid => {
+    const sh = findShape(+sid);
+    if(!sh) return;
+    const idxs = byShape[sid].sort((a,b)=>b-a);
+    idxs.forEach(idx => sh.verts.splice(idx, 1));
+    if(!sh.verts.length) S.shapes = S.shapes.filter(s => s.id !== sh.id);
+  });
+  const sortedLines = S.selectedLines.slice().sort((a,b)=>b-a);
+  sortedLines.forEach(idx => S.freeLines.splice(idx, 1));
+  if(S.selectedReflectLine) S.reflectLine = null;
+  if(S.selectedVector) S.vector = null;
+
+  S.selectedVertex = null;
+  S.selectedVertices = [];
+  S.selectedLines = [];
+  S.selectedReflectLine = false;
+  S.selectedVector = false;
+
+  if(S.activeShapeId && !findShape(S.activeShapeId)) S.activeShapeId = S.shapes[0]?.id || null;
+
+  refreshAll();
+  setStatus(`🗑 ${n} شیء حذف شد.`,'ok');
+}
+
+// ============ انتخاب همه ============
+function selectAllPoints(){
+  S.selectedVertices = [];
+  S.shapes.forEach(sh => {
+    sh.verts.forEach((v,i) => S.selectedVertices.push({shapeId: sh.id, idx: i}));
+  });
+  refreshAll();
+  setStatus(`◉ ${S.selectedVertices.length} رأس انتخاب شد.`);
+}
+function selectAllLines(){
+  S.selectedLines = S.freeLines.map((_,i)=>i);
+  refreshAll();
+  setStatus(`📏 ${S.selectedLines.length} خط انتخاب شد.`);
+}
+function selectAllShapes(){
+  S.selectedVertices = [];
+  S.shapes.forEach(sh => {
+    sh.verts.forEach((v,i) => S.selectedVertices.push({shapeId: sh.id, idx: i}));
+  });
+  refreshAll();
+  setStatus(`🔷 ${S.shapes.length} شکل انتخاب شد.`);
+}
+function selectAllObjects(){
+  selectAllPoints();
+  S.selectedLines = S.freeLines.map((_,i)=>i);
+  S.selectedReflectLine = !!S.reflectLine;
+  S.selectedVector = !!S.vector;
+  refreshAll();
+  setStatus(`Σ همه اشیاء انتخاب شد.`);
+}
+function clearSelection(){
+  S.selectedVertex = null;
+  S.selectedVertices = [];
+  S.selectedLines = [];
+  S.selectedReflectLine = false;
+  S.selectedVector = false;
+  refreshAll();
+  setStatus('✖ انتخاب‌ها برداشته شد.');
+}
+function deselectAll(){ clearSelection(); }
+
+// ============ گروه‌بندی ============
+function groupSelected(){
+  if(S.selectedVertices.length < 2){ setStatus('⚠️ حداقل ۲ نقطه انتخاب کنید.','warn'); return; }
+  save();
+  const pts = S.selectedVertices.map(sv => {
+    const sh = findShape(sv.shapeId);
+    return sh ? {...sh.verts[sv.idx]} : null;
+  }).filter(Boolean);
+  createShape('گروه انتخاب', pts, COLORS[S.shapes.length%COLORS.length]);
+  S.selectedVertices = [];
+  refreshAll();
+  setStatus(`🔗 ${pts.length} نقطه به شکل جدید گروه‌بندی شد.`,'ok');
+}
+
+// ============ انتقال گروهی ============
+function groupTranslate(){
+  if(countSelection() === 0){ setStatus('⚠️ چیزی انتخاب نشده.','warn'); return; }
+  const dx = parseFloat(document.getElementById('groupDx').value) || 50;
+  const dy = parseFloat(document.getElementById('groupDy').value) || 30;
+  save();
+  S.selectedVertices.forEach(sv => {
+    const sh = findShape(sv.shapeId);
+    if(sh) sh.verts[sv.idx] = {x: sh.verts[sv.idx].x + dx, y: sh.verts[sv.idx].y + dy};
+  });
+  S.selectedLines.forEach(idx => {
+    const l = S.freeLines[idx];
+    if(l){ l.a = {x:l.a.x+dx, y:l.a.y+dy}; l.b = {x:l.b.x+dx, y:l.b.y+dy}; }
+  });
+  if(S.selectedReflectLine && S.reflectLine){
+    S.reflectLine.a = {x:S.reflectLine.a.x+dx, y:S.reflectLine.a.y+dy};
+    S.reflectLine.b = {x:S.reflectLine.b.x+dx, y:S.reflectLine.b.y+dy};
+  }
+  refreshAll();
+  setStatus(`↔️ انتخاب‌ها به اندازه (${dx}, ${dy}) جابجا شدند.`,'ok');
+}
+
+function groupRefY(){
+  if(countSelection() === 0){ setStatus('⚠️ چیزی انتخاب نشده.','warn'); return; }
+  save();
+  S.selectedVertices.forEach(sv => {
+    const sh = findShape(sv.shapeId);
+    if(sh) sh.verts[sv.idx] = {x: -sh.verts[sv.idx].x, y: sh.verts[sv.idx].y};
+  });
+  S.selectedLines.forEach(idx => {
+    const l = S.freeLines[idx];
+    if(l){ l.a = {x:-l.a.x, y:l.a.y}; l.b = {x:-l.b.x, y:l.b.y}; }
+  });
+  if(S.selectedReflectLine && S.reflectLine){
+    S.reflectLine.a = {x:-S.reflectLine.a.x, y:S.reflectLine.a.y};
+    S.reflectLine.b = {x:-S.reflectLine.b.x, y:S.reflectLine.b.y};
+  }
+  refreshAll();
+  setStatus('🪞 قرینه y گروهی اعمال شد.','ok');
+}
+
+function groupRotate(){
+  if(countSelection() === 0){ setStatus('⚠️ چیزی انتخاب نشده.','warn'); return; }
+  const ang = parseFloat(document.getElementById('rotNum').value) || 90;
+  save();
+  S.selectedVertices.forEach(sv => {
+    const sh = findShape(sv.shapeId);
+    if(sh) sh.verts[sv.idx] = rotatePoint(sh.verts[sv.idx], S.rotCenter, ang);
+  });
+  S.selectedLines.forEach(idx => {
+    const l = S.freeLines[idx];
+    if(l){
+      l.a = rotatePoint(l.a, S.rotCenter, ang);
+      l.b = rotatePoint(l.b, S.rotCenter, ang);
+    }
+  });
+  if(S.selectedReflectLine && S.reflectLine){
+    S.reflectLine.a = rotatePoint(S.reflectLine.a, S.rotCenter, ang);
+    S.reflectLine.b = rotatePoint(S.reflectLine.b, S.rotCenter, ang);
+  }
+  refreshAll();
+  setStatus(`🔄 دوران ${ang}° گروهی اعمال شد.`,'ok');
+}
+
+// ============ عملیات بین دو نقطه ============
+function getTwoSelectedPoints(){
+  if(S.selectedVertices.length !== 2){
+    setStatus(`⚠️ باید دقیقاً ۲ نقطه انتخاب کنید (الان ${S.selectedVertices.length} انتخاب).`,'warn');
+    return null;
+  }
+  const p1 = getSelectedPoint(0);
+  const p2 = getSelectedPoint(1);
+  if(!p1 || !p2){ setStatus('⚠️ نقاط نامعتبر.','warn'); return null; }
+  return {p1, p2};
+}
+
+function distTwoPoints(){
+  const r = getTwoSelectedPoints();
+  if(!r) return;
+  const {p1, p2} = r;
+  const d = Math.hypot(p2.v.x - p1.v.x, p2.v.y - p1.v.y);
+  setStatus(`📏 فاصله «${p1.sh.name} P${p1.idx+1}» تا «${p2.sh.name} P${p2.idx+1}» = <b>${d.toFixed(3)}</b>`, 'ok');
+}
+
+function midTwoPoints(){
+  const r = getTwoSelectedPoints();
+  if(!r) return;
+  const {p1, p2} = r;
+  const mx = (p1.v.x + p2.v.x) / 2;
+  const my = (p1.v.y + p2.v.y) / 2;
+  save();
+  createShape(`میانه ${p1.sh.name}/${p2.sh.name}`, [{x:mx, y:my}], '#22c55e');
+  refreshAll();
+  setStatus(`⊙ میانه در (${mx.toFixed(2)}, ${my.toFixed(2)}) ساخته شد.`,'ok');
+}
+
+function lineTwoPoints(){
+  const r = getTwoSelectedPoints();
+  if(!r) return;
+  const {p1, p2} = r;
+  if(Math.hypot(p2.v.x-p1.v.x, p2.v.y-p1.v.y) < 1){
+    setStatus('⚠️ دو نقطه یکسان هستند.','warn'); return;
+  }
+  save();
+  S.freeLines.push({id:genId(), a: {...p1.v}, b: {...p2.v}});
+  refreshAll();
+  setStatus(`╱ خط بین «${p1.sh.name} P${p1.idx+1}» و «${p2.sh.name} P${p2.idx+1}» ساخته شد.`,'ok');
+}
+
+function angleTwoPoints(){
+  const r = getTwoSelectedPoints();
+  if(!r) return;
+  const {p1, p2} = r;
+  const dx = p2.v.x - p1.v.x;
+  const dy = p2.v.y - p1.v.y;
+  const ang = Math.atan2(dy, dx) * 180/Math.PI;
+  setStatus(`∠ بردار: (${dx.toFixed(1)}, ${dy.toFixed(1)}) · زاویه با افق: <b>${ang.toFixed(2)}°</b>`, 'ok');
+}
+
+// ============ کلیپ‌بورد ============
+function copySelection(){
+  if(S.selectedVertices.length + S.selectedLines.length > 0 || S.selectedReflectLine || S.selectedVector){
+    save();
+    const items = [];
+    S.selectedVertices.forEach(sv => {
+      const sh = findShape(sv.shapeId);
+      if(sh) items.push({type:'vertex', x: sh.verts[sv.idx].x, y: sh.verts[sv.idx].y, color: sh.color});
+    });
+    S.selectedLines.forEach(idx => {
+      const l = S.freeLines[idx];
+      if(l) items.push({type:'line', a: {...l.a}, b: {...l.b}});
+    });
+    if(S.selectedReflectLine && S.reflectLine){
+      items.push({type:'reflectLine', a: {...S.reflectLine.a}, b: {...S.reflectLine.b}});
+    }
+    if(S.selectedVector && S.vector){
+      items.push({type:'vector', x: S.vector.x, y: S.vector.y});
+    }
+    S.clipboard = {type:'multi', data:{items}};
+    updateClipboardInfo();
+    setStatus(`📋 ${items.length} شیء کپی شد.`,'ok');
+    return;
+  }
+  if(S.selectedVertex){
+    const sh = findShape(S.selectedVertex.shapeId);
+    if(sh){
+      const v = sh.verts[S.selectedVertex.idx];
+      S.clipboard = {type:'vertex', data: {x:v.x, y:v.y, color: sh.color}};
+      updateClipboardInfo(); setStatus('📋 نقطه کپی شد.','ok');
+      return;
+    }
+  }
+  const sh = activeShape();
+  if(sh){
+    S.clipboard = {type:'shape', data: JSON.parse(JSON.stringify(sh))};
+    updateClipboardInfo(); setStatus(`📋 شکل «${sh.name}» کپی شد.`,'ok');
+    return;
+  }
+  setStatus('⚠️ چیزی برای کپی نیست.','warn');
+}
+
+function cutSelection(){
+  if(S.selectedVertices.length + S.selectedLines.length > 0 || S.selectedReflectLine || S.selectedVector){
+    copySelection();
+    deleteSelected();
+    return;
+  }
+  if(S.selectedVertex){
+    const sh = findShape(S.selectedVertex.shapeId);
+    if(sh){
+      const v = sh.verts[S.selectedVertex.idx];
+      S.clipboard = {type:'vertex', data: {x:v.x, y:v.y, color: sh.color}};
+      save();
+      sh.verts.splice(S.selectedVertex.idx, 1);
+      if(!sh.verts.length) S.shapes = S.shapes.filter(s=>s.id !== sh.id);
+      S.selectedVertex = null;
+      refreshAll(); setStatus('✂ نقطه بریده شد.','ok');
+      return;
+    }
+  }
+  const sh = activeShape();
+  if(sh){
+    S.clipboard = {type:'shape', data: JSON.parse(JSON.stringify(sh))};
+    save();
+    S.shapes = S.shapes.filter(s=>s.id !== sh.id);
+    if(S.activeShapeId === sh.id) S.activeShapeId = S.shapes[0]?.id || null;
+    refreshAll(); setStatus(`✂ شکل «${sh.name}» بریده شد.`,'ok');
+    return;
+  }
+  setStatus('⚠️ چیزی برای برش نیست.','warn');
+}
+
+function pasteFromClipboard(){
+  if(!S.clipboard){ setStatus('⚠️ کلیپ‌بورد خالی است.','warn'); return; }
+  save();
+  if(S.clipboard.type === 'multi'){
+    const items = S.clipboard.data.items;
+    items.forEach(it => {
+      if(it.type === 'vertex'){
+        let sh = activeShape();
+        if(!sh) sh = createShape(null, [{x:it.x + 30, y:it.y + 30}], it.color);
+        else sh.verts.push({x:it.x + 30, y:it.y + 30});
+      } else if(it.type === 'line'){
+        S.freeLines.push({id:genId(), a:{x:it.a.x+30, y:it.a.y+30}, b:{x:it.b.x+30, y:it.b.y+30}});
+      } else if(it.type === 'reflectLine'){
+        S.reflectLine = {a:{x:it.a.x+30, y:it.a.y+30}, b:{x:it.b.x+30, y:it.b.y+30}};
+      } else if(it.type === 'vector'){
+        S.vector = {x:it.x, y:it.y};
+      }
+    });
+    refreshAll(); setStatus(`📥 ${items.length} شیء چسبانده شد.`,'ok');
+    return;
+  }
+  if(S.clipboard.type === 'vertex'){
+    const d = S.clipboard.data;
+    let sh = activeShape();
+    if(!sh){ sh = createShape(null, [{x:d.x + 30, y:d.y + 30}], d.color); }
+    else { sh.verts.push({x:d.x + 30, y:d.y + 30}); }
+    refreshAll(); setStatus('📥 نقطه چسبانده شد.','ok');
+  } else if(S.clipboard.type === 'shape'){
+    const d = S.clipboard.data;
+    createShape(d.name + ' کپی', d.verts.map(v=>({x:v.x + 50, y:v.y + 50})), d.color);
+    refreshAll(); setStatus('📥 شکل چسبانده شد.','ok');
+  }
+}
+
+// ============ برآیند ============
+function sumTwoLines(){
+  if(S.freeLines.length < 2){ setStatus('⚠️ حداقل ۲ خط آزاد لازم است.','warn'); return; }
+  const l1 = S.freeLines[S.freeLines.length-2], l2 = S.freeLines[S.freeLines.length-1];
+  computeAndPushSumLine(l1, l2);
+}
+
+function sumAllLines(){
+  if(S.freeLines.length < 2){ setStatus('⚠️ حداقل ۲ خط لازم.','warn'); return; }
+  let sA={x:0,y:0}, sB={x:0,y:0};
+  S.freeLines.forEach(l=>{ sA.x+=l.a.x; sA.y+=l.a.y; sB.x+=l.b.x; sB.y+=l.b.y; });
+  const n = S.freeLines.length;
+  save(); S.freeLines.push({id:genId(), a:{x:sA.x/n,y:sA.y/n}, b:{x:sB.x/n,y:sB.y/n}, isSum:true});
+  refreshAll(); setStatus(`Σ برآیند ${n} خط.`,'ok');
+}
+
+function checkParallel(){
+  if(S.freeLines.length < 2){ setStatus('⚠️ حداقل ۲ خط.','warn'); return; }
+  const l1 = S.freeLines[S.freeLines.length-2], l2 = S.freeLines[S.freeLines.length-1];
+  if(areLinesParallel(l1, l2)){
+    setStatus(`∥ موازی · فاصله: ${lineDistance(l1,l2).toFixed(2)}`,'ok');
+  } else {
+    const inter = lineIntersection(l1, l2);
+    if(!inter){ setStatus('⚠️ خطوط نامعتبر.','warn'); return; }
+    const ang = angleBetween({x:l1.b.x-l1.a.x,y:l1.b.y-l1.a.y},{x:l2.b.x-l2.a.x,y:l2.b.y-l2.a.y});
+    setStatus(`∠ متقاطع در (${inter.x.toFixed(1)}, ${inter.y.toFixed(1)}) با ${Math.min(ang,180-ang).toFixed(1)}°`,'ok');
+  }
+}
+
+function computeAndPushSumLine(l1, l2){
+  const parallel = areLinesParallel(l1, l2);
+  let newLine, resultHTML;
+  if(parallel){
+    const midA = {x:(l1.a.x+l2.a.x)/2, y:(l1.a.y+l2.a.y)/2};
+    const midB = {x:(l1.b.x+l2.b.x)/2, y:(l1.b.y+l2.b.y)/2};
+    newLine = {id:genId(), a:midA, b:midB, isSum: true};
+    const d = lineDistance(l1, l2);
+    resultHTML = `✅ <b>موازی</b> · فاصله: <b>${d.toFixed(2)}</b> · برآیند = خط وسط (سبز)`;
+  } else {
+    const inter = lineIntersection(l1, l2);
+    if(!inter){ setStatus('⚠️ خطوط هم‌پوشان.','warn'); return; }
+    const d1 = {x: l1.b.x-l1.a.x, y: l1.b.y-l1.a.y}, d2 = {x: l2.b.x-l2.a.x, y: l2.b.y-l2.a.y};
+    const m1 = Math.hypot(d1.x, d1.y), m2 = Math.hypot(d2.x, d2.y);
+    const avg = {x: d1.x/m1 + d2.x/m2, y: d1.y/m1 + d2.y/m2};
+    const mAvg = Math.hypot(avg.x, avg.y);
+    if(mAvg < 1e-9){ setStatus('⚠️ زاویه ۹۰° — برآیند عمود است.','warn'); return; }
+    const nrm = {x: avg.x/mAvg, y: avg.y/mAvg};
+    newLine = {id:genId(), a: inter, b: {x: inter.x + nrm.x*200, y: inter.y + nrm.y*200}, isSum: true};
+    const ang = angleBetween(d1, d2);
+    resultHTML = `✅ <b>متقاطع</b> · تقاطع: (${inter.x.toFixed(1)}, ${inter.y.toFixed(1)}) · زاویه: ${Math.min(ang,180-ang).toFixed(1)}° · برآیند = خط میانی (سبز)`;
+  }
+  save();
+  S.freeLines.push(newLine);
+  refreshAll();
+  const el = document.getElementById('sumLineResult');
+  if(el){ el.innerHTML = resultHTML; el.className = 'info result'; }
+  setStatus('✅ برآیند ۲ خط رسم شد.','ok');
+}
+
+function processSumLine(drawnLine){
+  if(S.freeLines.length < 2){
+    setStatus('⚠️ حداقل ۲ خط آزاد لازم است.','warn');
+    const el = document.getElementById('sumLineResult');
+    if(el){ el.innerHTML = '⚠️ حداقل ۲ خط آزاد لازم است.'; el.className = 'info warn'; }
+    return;
+  }
+  const closest = findClosestLinesToSegment(drawnLine.a, drawnLine.b, 80);
+  if(closest.length < 2){
+    const idx1 = closest.length >= 1 ? S.freeLines.indexOf(closest[0]) : -1;
+    let idx2 = -1, minD = Infinity;
+    S.freeLines.forEach((l, i) => {
+      if(i === idx1) return;
+      const d = distToSegment({x:(drawnLine.a.x+drawnLine.b.x)/2, y:(drawnLine.a.y+drawnLine.b.y)/2}, l.a, l.b);
+      if(d < minD){ minD = d; idx2 = i; }
+    });
+    if(idx1 === -1 || idx2 === -1){
+      setStatus('⚠️ نتوانستم دو خط نزدیک پیدا کنم.','warn');
+      return;
+    }
+    computeAndPushSumLine(S.freeLines[idx1], S.freeLines[idx2]);
+    return;
+  }
+  computeAndPushSumLine(closest[0], closest[1]);
+}
+
+function sumVectors(){
+  const v1 = {x: parseFloat(document.getElementById('bv1x').value)||0, y: parseFloat(document.getElementById('bv1y').value)||0};
+  const v2 = {x: parseFloat(document.getElementById('bv2x').value)||0, y: parseFloat(document.getElementById('bv2y').value)||0};
+  S.vector = {x: v1.x+v2.x, y: v1.y+v2.y};
+  document.getElementById('vx').value = Math.round(S.vector.x);
+  document.getElementById('vy').value = Math.round(S.vector.y);
+  render(); setStatus(`➕ برآیند = (${Math.round(S.vector.x)}, ${Math.round(S.vector.y)})`,'ok');
+}
+
+function twoReflectionsSum(){
+  if(S.freeLines.length < 2){ setStatus('⚠️ حداقل ۲ خط.','warn'); return; }
+  const l1 = S.freeLines[S.freeLines.length-2], l2 = S.freeLines[S.freeLines.length-1];
+  const resEl = document.getElementById('twoReflResult');
+  if(areLinesParallel(l1, l2)){
+    const d = lineDistance(l1, l2);
+    const dx = l1.b.x-l1.a.x, dy = l1.b.y-l1.a.y, len = Math.hypot(dx,dy);
+    if(len < 1e-9){ setStatus('⚠️ خط نامعتبر.','warn'); return; }
+    const nx = -dy/len, ny = dx/len;
+    const toL2 = (l2.a.x-l1.a.x)*nx + (l2.a.y-l1.a.y)*ny;
+    const sign = toL2 > 0 ? 1 : -1;
+    S.vector = {x: 2*d*nx*sign, y: 2*d*ny*sign};
+    document.getElementById('vx').value = Math.round(S.vector.x);
+    document.getElementById('vy').value = Math.round(S.vector.y);
+    resEl.innerHTML = `✅ <b>انتقال</b> با بردار (${Math.round(S.vector.x)}, ${Math.round(S.vector.y)})`;
+    resEl.className = 'info result'; render();
+  } else {
+    const inter = lineIntersection(l1, l2);
+    if(!inter){ setStatus('⚠️ خطوط موازی.','warn'); return; }
+    const v1 = {x: l1.b.x-l1.a.x, y: l1.b.y-l1.a.y}, v2 = {x: l2.b.x-l2.a.x, y: l2.b.y-l2.a.y};
+    let ang = angleBetween(v1, v2);
+    const cross = v1.x*v2.y - v1.y*v2.x;
+    if(cross < 0) ang = -ang;
+    S.rotCenter = inter; S.rotAngle = 2*ang;
+    document.getElementById('rotCenterTxt').value = `${inter.x.toFixed(0)}, ${inter.y.toFixed(0)}`;
+    document.getElementById('rcx').value = Math.round(inter.x);
+    document.getElementById('rcy').value = Math.round(inter.y);
+    document.getElementById('rotNum').value = Math.round(2*ang);
+    document.getElementById('rotRange').value = Math.round(2*ang);
+    resEl.innerHTML = `✅ <b>دوران</b> حول (${inter.x.toFixed(1)}, ${inter.y.toFixed(1)}) با ${(2*ang).toFixed(1)}°`;
+    resEl.className = 'info result'; render();
+  }
+}
+
+// ============ تحلیل ============
+function updateAnglesInfo(){
+  const el = document.getElementById('anglesInfo');
+  const sh = activeShape();
+  if(!el) return;
+  if(!sh || sh.verts.length < 3){ el.innerHTML = 'شکل انتخاب نشده.'; return; }
+  const n = sh.verts.length;
+  let html = '';
+  for(let i=0;i<n;i++){
+    const A = sh.verts[(i-1+n)%n], B = sh.verts[i], C = sh.verts[(i+1)%n];
+    html += `P${i+1}: <b>${vertexAngle(A,B,C).toFixed(1)}°</b><br>`;
+  }
+  el.innerHTML = html;
+}
+function updatePerimAreaInfo(){
+  const el = document.getElementById('perimAreaInfo');
+  const sh = activeShape();
+  if(!el) return;
+  if(!sh || sh.verts.length < 3){ el.innerHTML = 'شکل انتخاب نشده.'; return; }
+  el.innerHTML = `مساحت: <b>${Math.abs(polyArea(sh.verts)).toFixed(2)}</b> · محیط: <b>${polyPerimeter(sh.verts).toFixed(2)}</b>`;
+}
+
+// ============ ورودی ============
+document.getElementById('btnAddByCoords').onclick = ()=>{
+  const x = parseFloat(document.getElementById('addX').value)||0, y = parseFloat(document.getElementById('addY').value)||0;
+  save(); let sh = activeShape();
+  if(!sh) sh = createShape(null, [{x,y}]); else sh.verts.push({x,y});
+  refreshAll(); setStatus(`➕ نقطه (${x}, ${y}).`);
+};
+document.getElementById('btnMoveByCoords').onclick = ()=>{
+  if(!S.selectedVertex){ setStatus('⚠️ نقطه انتخاب کنید.','warn'); return; }
+  const sh = findShape(S.selectedVertex.shapeId); if(!sh) return;
+  const x = parseFloat(document.getElementById('moveX').value)||0, y = parseFloat(document.getElementById('moveY').value)||0;
+  save(); sh.verts[S.selectedVertex.idx] = {x,y}; refreshAll();
+};
+document.getElementById('btnSetLineByCoords').onclick = ()=>{
+  const x1=parseFloat(document.getElementById('lx1').value)||0, y1=parseFloat(document.getElementById('ly1').value)||0;
+  const x2=parseFloat(document.getElementById('lx2').value)||0, y2=parseFloat(document.getElementById('ly2').value)||0;
+  if(Math.hypot(x2-x1, y2-y1)<1){ setStatus('⚠️ دو نقطه یکسان.','warn'); return; }
+  S.reflectLine = {a:{x:x1,y:y1}, b:{x:x2,y:y2}}; render();
+};
+document.getElementById('btnSetVecByCoords').onclick = ()=>{
+  const dx = parseFloat(document.getElementById('vx').value)||0, dy = parseFloat(document.getElementById('vy').value)||0;
+  if(Math.hypot(dx,dy)<1){ setStatus('⚠️ بردار صفر.','warn'); return; }
+  S.vector = {x:dx, y:dy}; render();
+};
+document.getElementById('btnSetRotByCoords').onclick = ()=>{
+  const x=parseFloat(document.getElementById('rcx').value)||0, y=parseFloat(document.getElementById('rcy').value)||0;
+  S.rotCenter = {x,y}; document.getElementById('rotCenterTxt').value = `${x}, ${y}`; render();
+};
+
+// ============ قلم ============
+document.getElementById('btnPenOn').onclick = ()=>{
+  S.penActive = true;
+  document.querySelector('[data-tool="pen"]')?.click();
+  cv.classList.add('pen-cursor');
+  setStatus('🖊️ قلم فعال شد.','ok');
+};
+document.getElementById('btnPenOff').onclick = ()=>{
+  S.penActive = false;
+  document.querySelector('[data-tool="move"]').click();
+  cv.classList.remove('pen-cursor');
+  setStatus('🛑 قلم غیرفعال شد.');
+};
+document.getElementById('penColor').oninput = (e)=>{ S.penColor = e.target.value; document.getElementById('penColorTxt').value = e.target.value; };
+document.getElementById('penColorTxt').oninput = (e)=>{ if(/^#[0-9a-fA-F]{6}$/.test(e.target.value)) S.penColor = e.target.value; };
+document.getElementById('penWidth').oninput = (e)=>{ S.penWidth = +e.target.value; document.getElementById('penWidthNum').value = e.target.value; };
+document.getElementById('penWidthNum').oninput = (e)=>{ let v = +e.target.value || 3; v = Math.max(1, Math.min(20, v)); S.penWidth = v; document.getElementById('penWidth').value = v; };
+document.getElementById('penAlpha').oninput = (e)=>{ S.penAlpha = +e.target.value; document.getElementById('penAlphaNum').value = e.target.value; };
+document.getElementById('penAlphaNum').oninput = (e)=>{ let v = +e.target.value || 1; v = Math.max(0.1, Math.min(1, v)); S.penAlpha = v; document.getElementById('penAlpha').value = v; };
+document.getElementById('penMirror').onchange = (e)=>{ S.penMirror = e.target.checked; };
+document.getElementById('btnPenClearLast').onclick = ()=>{ if(!S.penStrokes.length) return; save(); S.penStrokes.pop(); refreshAll(); };
+document.getElementById('btnPenClearAll').onclick = ()=>{ if(!S.penStrokes.length) return; save(); S.penStrokes = []; refreshAll(); };
+document.getElementById('btnPenUndo').onclick = ()=>{
+  const last = S.penStrokes[S.penStrokes.length-1];
+  if(!last || !last.points.length) return;
+  save(); last.points.pop();
+  if(!last.points.length) S.penStrokes.pop();
+  refreshAll();
+};
+document.getElementById('btnPenRedo').onclick = ()=>{ redo(); };
+document.getElementById('btnPenToFreeLine').onclick = ()=>{
+  if(!S.penStrokes.length){ setStatus('⚠️ رسمی نیست.','warn'); return; }
+  const s = S.penStrokes[S.penStrokes.length-1];
+  if(s.points.length < 2){ setStatus('⚠️ حداقل ۲ نقطه.','warn'); return; }
+  save();
+  S.freeLines.push({id:genId(), a: {...s.points[0]}, b: {...s.points[s.points.length-1]}});
+  S.penStrokes.pop();
+  refreshAll();
+};
+
+// ============ رویدادهای ماوس ============
+function getMathFromEvent(e){
+  const r = cv.getBoundingClientRect();
+  const sx = cv.width/r.width, sy = cv.height/r.height;
+  let clientX = e.clientX, clientY = e.clientY;
+  if(e.touches && e.touches[0]){ clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; }
+  else if(e.changedTouches && e.changedTouches[0]){ clientX = e.changedTouches[0].clientX; clientY = e.changedTouches[0].clientY; }
+  const px = (clientX - r.left) * sx;
+  const py = (clientY - r.top) * sy;
+  let m = canvasToMath(px, py);
+  if(S.snapToGrid){ m.x = Math.round(m.x/20)*20; m.y = Math.round(m.y/20)*20; }
+  return m;
+}
+
+function hitVertex(m){
+  for(let s=S.shapes.length-1;s>=0;s--){
+    const sh = S.shapes[s];
+    for(let i=sh.verts.length-1;i>=0;i--){
+      const v = sh.verts[i];
+      if(Math.hypot(v.x-m.x, v.y-m.y) < 14/S.zoom) return {shapeId:sh.id, idx:i};
+    }
+  }
+  return null;
+}
+function hitFreeLine(m){
+  for(let i=S.freeLines.length-1;i>=0;i--) if(distToSegment(m, S.freeLines[i].a, S.freeLines[i].b) < 8/S.zoom) return i;
+  return -1;
+}
+function hitReflectLine(m){
+  if(!S.reflectLine) return false;
+  return distToSegment(m, S.reflectLine.a, S.reflectLine.b) < 8/S.zoom;
+}
+function hitVector(m){
+  if(!S.vector) return false;
+  const sh = activeShape();
+  const start = sh && sh.verts.length ? sh.verts[0] : {x:0,y:0};
+  return distToSegment(m, start, {x:start.x+S.vector.x, y:start.y+S.vector.y}) < 10/S.zoom;
+}
+function hitRotCenter(m){ return S.rotCenter && Math.hypot(m.x-S.rotCenter.x, m.y-S.rotCenter.y) < 12/S.zoom; }
+function hitShapeEdge(m){
+  for(let s=S.shapes.length-1;s>=0;s--){
+    const sh = S.shapes[s];
+    if(sh.verts.length<2) continue;
+    for(let i=0;i<sh.verts.length;i++){
+      const a = sh.verts[i], b = sh.verts[(i+1)%sh.verts.length];
+      if(distToSegment(m,a,b) < 7/S.zoom) return {shapeId:sh.id, edgeIdx:i};
+    }
+  }
+  return null;
+}
+function hitShapeCenter(m){
+  for(let s=S.shapes.length-1;s>=0;s--){
+    const sh = S.shapes[s];
+    if(sh.verts.length<1) continue;
+    const c = center(sh.verts);
+    if(Math.hypot(m.x-c.x, m.y-c.y) < 14/S.zoom) return sh.id;
+  }
+  return null;
+}
+function hitImage(m){
+  if(!S.image || !S.image.verts) return false;
+  for(let i=0;i<S.image.verts.length;i++) if(Math.hypot(S.image.verts[i].x-m.x, S.image.verts[i].y-m.y) < 12/S.zoom) return true;
+  return false;
+}
+
+function startPen(e){
+  if(!S.penActive) return false;
+  const m = getMathFromEvent(e);
+  S.penCurrent = { points: [{x: m.x, y: m.y}], color: S.penColor, width: S.penWidth, alpha: S.penAlpha };
+  render();
+  return true;
+}
+
+cv.addEventListener('mousedown', e=>{
+  if(e.button === 2) return;
+
+  if(S.spaceDown || e.button === 1){
+    e.preventDefault();
+    S.panning = true;
+    S.panStart = {x: e.clientX, y: e.clientY, panX: S.panX, panY: S.panY};
+    cv.style.cursor = 'grabbing';
+    return;
+  }
+
+  if(S.penActive){ startPen(e); return; }
+  const m = getMathFromEvent(e);
+  if(S.pickRot){
+    S.rotCenter = {x:m.x,y:m.y}; S.pickRot = false;
+    document.getElementById('btnPickRot').classList.remove('primary');
+    document.getElementById('rotCenterTxt').value = `${Math.round(m.x)}, ${Math.round(m.y)}`;
+    document.getElementById('rcx').value = Math.round(m.x); document.getElementById('rcy').value = Math.round(m.y);
+    render(); setStatus(`🎯 مرکز.`); return;
+  }
+  if(S.tool === 'move'){
+    const hit = hitVertex(m);
+    if(hit){
+      if(e.shiftKey || e.ctrlKey || e.metaKey){
+        const exists = S.selectedVertices.findIndex(x=>x.shapeId===hit.shapeId && x.idx===hit.idx);
+        if(exists === -1) S.selectedVertices.push(hit);
+        else S.selectedVertices.splice(exists, 1);
+        S.activeShapeId = hit.shapeId;
+        refreshAll();
+      } else if(e.altKey){
+        S.activeShapeId = hit.shapeId; S.selectedVertex = hit;
+        refreshAll();
+      } else {
+        S.dragShapeId = hit.shapeId; S.dragIdx = hit.idx;
+        S.activeShapeId = hit.shapeId; S.selectedVertex = {shapeId:hit.shapeId, idx:hit.idx};
+        save(); refreshAll();
+      }
+      return;
+    }
+    const hl = hitFreeLine(m);
+    if(hl !== -1 && (e.shiftKey || e.ctrlKey || e.metaKey)){
+      const idx = S.selectedLines.indexOf(hl);
+      if(idx === -1) S.selectedLines.push(hl);
+      else S.selectedLines.splice(idx, 1);
+      refreshAll();
+      return;
+    }
+    if(hitReflectLine(m) && (e.shiftKey || e.ctrlKey || e.metaKey)){
+      S.selectedReflectLine = !S.selectedReflectLine;
+      refreshAll();
+      return;
+    }
+    if(hitVector(m) && (e.shiftKey || e.ctrlKey || e.metaKey)){
+      S.selectedVector = !S.selectedVector;
+      refreshAll();
+      return;
+    }
+    if(!e.shiftKey && !e.ctrlKey && !e.metaKey){
+      if(countSelection() > 0){
+        clearSelection();
+      }
+    }
+  } else if(S.tool === 'rubber'){
+    S.drawRubber = true;
+    S.rubberStart = {x:m.x, y:m.y};
+    S._previewRubber = {a: S.rubberStart, b: {x:m.x, y:m.y}};
+    render();
+  }
+  else if(S.tool === 'line'){ S.drawLine = true; S.lineStart = {x:m.x,y:m.y}; }
+  else if(S.tool === 'vector'){ S.drawVec = true; S.vecStart = {x:m.x,y:m.y}; }
+  else if(S.tool === 'freeLine'){ S.drawFreeLine = true; S.lineStart = {x:m.x,y:m.y}; }
+  else if(S.tool === 'sumLine'){ S.drawSumLine = true; S.sumLineStart = {x:m.x,y:m.y}; }
+  else if(S.tool === 'sumVectors'){ S.drawVec1 = true; S.tempVecStart = {x:m.x,y:m.y}; }
+  else if(S.tool === 'eraser'){
+    const idx = hitFreeLine(m);
+    if(idx !== -1){ save(); S.freeLines.splice(idx, 1); S.selectedLines = S.selectedLines.filter(i=>i!==idx).map(i=>i>idx?i-1:i); refreshAll(); }
+    else if(hitReflectLine(m)){ S.reflectLine = null; render(); }
+    else if(hitVector(m)){ S.vector = null; render(); }
+    else if(S.penStrokes.length){ save(); S.penStrokes.pop(); refreshAll(); }
+  }
+  else if(S.tool === 'delPoint'){
+    const hit = hitVertex(m);
+    if(hit){ save(); const sh = findShape(hit.shapeId); sh.verts.splice(hit.idx,1); if(!sh.verts.length) S.shapes = S.shapes.filter(s=>s.id !== sh.id); S.selectedVertex = null; refreshAll(); }
+  }
+});
+
+cv.addEventListener('mousemove', e=>{
+  if(S.panning && S.panStart){
+    S.panX = S.panStart.panX + (e.clientX - S.panStart.x);
+    S.panY = S.panStart.panY + (e.clientY - S.panStart.y);
+    render(); return;
+  }
+  if(S.penActive && S.penCurrent){
+    const m = getMathFromEvent(e);
+    S.penCurrent.points.push({x: m.x, y: m.y});
+    render(); return;
+  }
+  const m = getMathFromEvent(e);
+  if(S.tool === 'move' || S.tool === 'delPoint'){
+    const h = hitVertex(m);
+    const ch = JSON.stringify(h) !== JSON.stringify(S.hoverVertex);
+    S.hoverVertex = h;
+    const hl = hitFreeLine(m);
+    if(hl !== S.hoverLine){ S.hoverLine = hl; render(); }
+    else if(ch) render();
+  }
+  if(S.dragIdx !== -1 && S.dragShapeId){
+    const sh = findShape(S.dragShapeId);
+    if(sh){ sh.verts[S.dragIdx] = {x:m.x, y:m.y}; render(); updateCoords(); }
+  } else if(S.drawLine && S.lineStart){ S.reflectLine = {a:S.lineStart, b:{x:m.x,y:m.y}}; render(); }
+  else if(S.drawVec && S.vecStart){ S.preview = {x:m.x,y:m.y}; render(); }
+  else if(S.drawFreeLine && S.lineStart){ S._previewLine = {a:S.lineStart, b:{x:m.x,y:m.y}}; render(); }
+  else if(S.drawSumLine && S.sumLineStart){ S._previewSumLine = {a: S.sumLineStart, b: {x:m.x, y:m.y}}; render(); }
+  else if(S.drawVec1 && S.tempVecStart){ S._previewVec1 = {a: S.tempVecStart, b: {x:m.x, y:m.y}}; render(); }
+  else if(S.drawVec2 && S.tempVecStart){ S._previewVec2 = {a: S.tempVecStart, b: {x:m.x, y:m.y}}; render(); }
+  else if(S.drawRubber && S.rubberStart){ S._previewRubber = {a: S.rubberStart, b: {x:m.x, y:m.y}}; render(); }
+});
+
+window.addEventListener('mouseup', ()=>{
+  if(S.panning){ S.panning = false; cv.style.cursor = S.penActive ? '' : 'crosshair'; }
+  if(S.penActive && S.penCurrent){
+    if(S.penCurrent.points.length > 0){
+      save();
+      S.penStrokes.push(S.penCurrent);
+      if(S.penMirror){
+        S.penStrokes.push({
+          points: S.penCurrent.points.map(p=>({x: -p.x, y: p.y})),
+          color: S.penCurrent.color, width: S.penCurrent.width, alpha: S.penCurrent.alpha
+        });
+      }
+      S.penCurrent = null;
+      refreshAll();
+    }
+    return;
+  }
+  if(S.dragIdx !== -1){ S.dragIdx = -1; S.dragShapeId = null; setStatus('✅ جابجا شد.'); }
+  if(S.drawLine){
+    S.drawLine = false;
+    if(S.reflectLine && Math.hypot(S.reflectLine.b.x-S.reflectLine.a.x, S.reflectLine.b.y-S.reflectLine.a.y)<10/S.zoom){ S.reflectLine = null; }
+    else if(S.reflectLine){
+      document.getElementById('lx1').value = Math.round(S.reflectLine.a.x);
+      document.getElementById('ly1').value = Math.round(S.reflectLine.a.y);
+      document.getElementById('lx2').value = Math.round(S.reflectLine.b.x);
+      document.getElementById('ly2').value = Math.round(S.reflectLine.b.y);
+    }
+    render();
+  }
+  if(S.drawVec){
+    S.drawVec = false;
+    if(S.preview && S.vecStart){
+      S.vector = {x:S.preview.x-S.vecStart.x, y:S.preview.y-S.vecStart.y};
+      if(Math.hypot(S.vector.x, S.vector.y)<5/S.zoom){ S.vector = null; }
+      else {
+        document.getElementById('vx').value = Math.round(S.vector.x);
+        document.getElementById('vy').value = Math.round(S.vector.y);
+      }
+    }
+    S.preview = null; render();
+  }
+  if(S.drawFreeLine){
+    S.drawFreeLine = false;
+    if(S._previewLine && Math.hypot(S._previewLine.b.x-S._previewLine.a.x, S._previewLine.b.y-S._previewLine.a.y)>10/S.zoom){
+      save(); S.freeLines.push({id:genId(), a:S._previewLine.a, b:S._previewLine.b});
+      refreshAll();
+    }
+    S._previewLine = null; render();
+  }
+  if(S.drawSumLine){
+    S.drawSumLine = false;
+    if(S._previewSumLine && Math.hypot(S._previewSumLine.b.x - S._previewSumLine.a.x, S._previewSumLine.b.y - S._previewSumLine.a.y) > 10/S.zoom){
+      processSumLine(S._previewSumLine);
+    }
+    S._previewSumLine = null; S.sumLineStart = null; render();
+  }
+  if(S.drawVec1){
+    S.drawVec1 = false;
+    if(S._previewVec1){
+      S.vec1 = {x: S._previewVec1.b.x - S._previewVec1.a.x, y: S._previewVec1.b.y - S._previewVec1.a.y};
+      if(Math.hypot(S.vec1.x, S.vec1.y) < 5){ S.vec1 = null; }
+      else { setStatus('✅ بردار ۱ ثبت شد. حالا بردار ۲ را بکشید.','ok'); S.drawVec2 = true; S.tempVecStart = null; }
+    }
+    S._previewVec1 = null;
+  } else if(S.drawVec2){
+    S.drawVec2 = false;
+    if(S._previewVec2){
+      S.vec2 = {x: S._previewVec2.b.x - S._previewVec2.a.x, y: S._previewVec2.b.y - S._previewVec2.a.y};
+      if(Math.hypot(S.vec2.x, S.vec2.y) < 5){ S.vec2 = null; }
+      else if(S.vec1 && S.vec2){
+        S.vector = {x: S.vec1.x + S.vec2.x, y: S.vec1.y + S.vec2.y};
+        document.getElementById('vx').value = Math.round(S.vector.x);
+        document.getElementById('vy').value = Math.round(S.vector.y);
+        setStatus(`✅ برآیند = (${Math.round(S.vector.x)}, ${Math.round(S.vector.y)})`,'ok');
+        S.tool = 'move';
+        document.querySelector('[data-tool="move"]').classList.add('primary');
+      }
+    }
+    S._previewVec2 = null; S.vec1 = null; S.vec2 = null;
+  }
+  if(S.drawRubber){
+    S.drawRubber = false;
+    if(S._previewRubber){
+      const a = S._previewRubber.a, b = S._previewRubber.b;
+      const x1 = Math.min(a.x, b.x), y1 = Math.min(a.y, b.y);
+      const x2 = Math.max(a.x, b.x), y2 = Math.max(a.y, b.y);
+      S.selectedVertices = [];
+      S.shapes.forEach(sh => {
+        sh.verts.forEach((v,i) => {
+          if(v.x >= x1 && v.x <= x2 && v.y >= y1 && v.y <= y2){
+            S.selectedVertices.push({shapeId: sh.id, idx: i});
+          }
+        });
+      });
+      S.selectedLines = [];
+      S.freeLines.forEach((l, idx) => {
+        const mid = {x: (l.a.x + l.b.x)/2, y: (l.a.y + l.b.y)/2};
+        if(mid.x >= x1 && mid.x <= x2 && mid.y >= y1 && mid.y <= y2){
+          S.selectedLines.push(idx);
+        }
+      });
+      if(S.reflectLine){
+        const mid = {x:(S.reflectLine.a.x+S.reflectLine.b.x)/2, y:(S.reflectLine.a.y+S.reflectLine.b.y)/2};
+        if(mid.x >= x1 && mid.x <= x2 && mid.y >= y1 && mid.y <= y2){
+          S.selectedReflectLine = true;
+        }
+      }
+      const total = countSelection();
+      setStatus(`⬚ ${total} شیء انتخاب شد.`,'ok');
+      refreshAll();
+    }
+    S._previewRubber = null; S.rubberStart = null; render();
+  }
+});
+
+window.addEventListener('blur', ()=>{
+  if(S.penCurrent){
+    if(S.penCurrent.points.length > 0){
+      save(); S.penStrokes.push(S.penCurrent); S.penCurrent = null; refreshAll();
+    }
+  }
+  S.panning = false;
+});
+
+cv.addEventListener('click', e=>{
+  if(S.penActive) return;
+  if(S.tool === 'addPoint'){
+    const m = getMathFromEvent(e);
+    save(); let sh = activeShape();
+    if(!sh) sh = createShape(null, [{x:m.x, y:m.y}]); else sh.verts.push({x:m.x, y:m.y});
+    refreshAll();
+    return;
+  }
+});
+
+cv.addEventListener('wheel', e=>{
+  if(e.ctrlKey){
+    e.preventDefault();
+    const r = cv.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / r.width * cv.width;
+    const my = (e.clientY - r.top) / r.height * cv.height;
+    const m = canvasToMath(mx, my);
+    const factor = e.deltaY < 0 ? 1.15 : 1/1.15;
+    S.zoom = Math.max(0.3, Math.min(4, S.zoom * factor));
+    S.panX = mx - cx - m.x * S.zoom;
+    S.panY = my - cy + m.y * S.zoom;
+    render(); updateZoomBadge();
+  }
+}, {passive: false});
+
+cv.addEventListener('touchstart', e=>{
+  if(S.penActive){ e.preventDefault(); startPen(e); }
+}, {passive: false});
+cv.addEventListener('touchmove', e=>{
+  if(S.penActive && S.penCurrent){
+    e.preventDefault();
+    const m = getMathFromEvent(e);
+    S.penCurrent.points.push({x: m.x, y: m.y});
+    render();
+  }
+}, {passive: false});
+cv.addEventListener('touchend', e=>{
+  if(S.penActive && S.penCurrent){
+    e.preventDefault();
+    if(S.penCurrent.points.length > 0){
+      save();
+      S.penStrokes.push(S.penCurrent);
+      if(S.penMirror){
+        S.penStrokes.push({
+          points: S.penCurrent.points.map(p=>({x: -p.x, y: p.y})),
+          color: S.penCurrent.color, width: S.penCurrent.width, alpha: S.penCurrent.alpha
+        });
+      }
+      S.penCurrent = null;
+      refreshAll();
+    }
+  }
+}, {passive: false});
+
+// ============ منوی کلیک راست ============
+const ctxMenu = document.getElementById('ctxMenu');
+window._ctxActions = {};
+
+function showContextMenu(e, items){
+  ctxMenu.innerHTML = items.map(it=>{
+    if(it === '-') return '<div class="ctx-sep"></div>';
+    if(it.title) return `<div class="ctx-title">${it.title}</div>`;
+    return `<div class="ctx-item ${it.danger?'danger':''}" data-action="${it.action}">${it.icon||''} ${it.label}</div>`;
+  }).join('');
+  ctxMenu.classList.add('open');
+  const x = Math.min(e.clientX, window.innerWidth - 240);
+  const y = Math.min(e.clientY, window.innerHeight - ctxMenu.offsetHeight - 10);
+  ctxMenu.style.left = Math.max(5, x) + 'px';
+  ctxMenu.style.top = Math.max(5, y) + 'px';
+  ctxMenu.querySelectorAll('.ctx-item').forEach(it=>{
+    it.onclick = ()=>{ hideContextMenu(); const fn = window._ctxActions[it.dataset.action]; if(fn) fn(); };
+  });
+}
+function hideContextMenu(){ ctxMenu.classList.remove('open'); }
+
+cv.addEventListener('contextmenu', e=>{
+  e.preventDefault();
+  const m = getMathFromEvent(e);
+  window._ctxActions = {};
+  const hitV = hitVertex(m);
+  if(hitV){
+    if(e.shiftKey){
+      const exists = S.selectedVertices.findIndex(x=>x.shapeId===hitV.shapeId && x.idx===hitV.idx);
+      if(exists === -1) S.selectedVertices.push(hitV);
+      else S.selectedVertices.splice(exists, 1);
+      refreshAll(); return;
+    }
+    showVertexMenu(e, hitV); return;
+  }
+  const hitL = hitFreeLine(m);
+  if(hitL !== -1){
+    if(e.shiftKey){
+      const idx = S.selectedLines.indexOf(hitL);
+      if(idx === -1) S.selectedLines.push(hitL);
+      else S.selectedLines.splice(idx, 1);
+      refreshAll(); return;
+    }
+    showFreeLineMenu(e, hitL); return;
+  }
+  if(hitReflectLine(m)){
+    if(e.shiftKey){ S.selectedReflectLine = !S.selectedReflectLine; refreshAll(); return; }
+    showReflectLineMenu(e); return;
+  }
+  if(hitVector(m)){
+    if(e.shiftKey){ S.selectedVector = !S.selectedVector; refreshAll(); return; }
+    showVectorMenu(e); return;
+  }
+  if(hitRotCenter(m)){ showRotCenterMenu(e); return; }
+  const hitE = hitShapeEdge(m);
+  if(hitE){ showEdgeMenu(e, hitE); return; }
+  const hitC = hitShapeCenter(m);
+  if(hitC){ showShapeCenterMenu(e, hitC); return; }
+  if(hitImage(m)){ showImageMenu(e); return; }
+  showCanvasMenu(e, m);
+});
+
+function showVertexMenu(e, hit){
+  const sh = findShape(hit.shapeId);
+  const v = sh.verts[hit.idx];
+  window._ctxActions = {
+    'edit': ()=>{ S.selectedVertex = hit; S.activeShapeId = hit.shapeId; refreshAll(); document.querySelector('.tab[data-tab="input"]').click(); },
+    'del': ()=>{ save(); sh.verts.splice(hit.idx,1); if(!sh.verts.length) S.shapes = S.shapes.filter(s=>s.id !== sh.id); S.selectedVertex = null; refreshAll(); },
+    'copy': ()=>{ S.selectedVertex = hit; copySelection(); },
+    'cut': ()=>{ S.selectedVertex = hit; cutSelection(); },
+    'set-rot': ()=>{ S.rotCenter = {x:v.x, y:v.y}; document.getElementById('rotCenterTxt').value = `${Math.round(v.x)}, ${Math.round(v.y)}`; document.getElementById('rcx').value = Math.round(v.x); document.getElementById('rcy').value = Math.round(v.y); render(); },
+    'set-vec': ()=>{ S.vector = {x:v.x, y:v.y}; document.getElementById('vx').value = Math.round(v.x); document.getElementById('vy').value = Math.round(v.y); render(); },
+    'central-ref': ()=>{ save(); const all = S.shapes.flatMap(s=>s.verts); const c = all.length ? center(all) : {x:0,y:0}; sh.verts[hit.idx] = centralSymPoint(v, c); refreshAll(); },
+    'copy-point': ()=>{ save(); sh.verts.push({x:v.x+20, y:v.y+20}); refreshAll(); },
+    'angle': ()=>{ const n = sh.verts.length; if(n<3) return; const A = sh.verts[(hit.idx-1+n)%n], B = sh.verts[hit.idx], C = sh.verts[(hit.idx+1)%n]; setStatus(`∠ P${hit.idx+1} = ${vertexAngle(A,B,C).toFixed(2)}°`, 'ok'); },
+    'deselect': ()=>{ deselectAll(); }
+  };
+  showContextMenu(e, [
+    {title:`رأس ${sh.name} · P${hit.idx+1}`},
+    {action:'edit', label:'ویرایش مختصات', icon:'✏️'},
+    {action:'copy', label:'کپی (Ctrl+C)', icon:'📋'},
+    {action:'cut', label:'برش (Ctrl+X)', icon:'✂'},
+    {action:'copy-point', label:'کپی نقطه', icon:'⧉'},
+    {action:'deselect', label:'لغو انتخاب', icon:'✖'},
+    '-',
+    {action:'set-rot', label:'مرکز دوران', icon:'🎯'},
+    {action:'set-vec', label:'بردار', icon:'➤'},
+    {action:'central-ref', label:'قرینه مرکزی', icon:'🪞'},
+    {action:'angle', label:'زاویه', icon:'∠'},
+    '-',
+    {action:'del', label:'حذف', icon:'✕', danger:true}
+  ]);
+}
+
+function showFreeLineMenu(e, idx){
+  const l = S.freeLines[idx];
+  window._ctxActions = {
+    'to-reflect': ()=>{ S.reflectLine = {a:{...l.a}, b:{...l.b}}; render(); },
+    'to-vector': ()=>{ S.vector = {x:l.b.x-l.a.x, y:l.b.y-l.a.y}; render(); },
+    'edit': ()=>{ const ax = prompt('x₁:', Math.round(l.a.x)); if(ax===null) return; const ay = prompt('y₁:', Math.round(l.a.y)); if(ay===null) return; const bx = prompt('x₂:', Math.round(l.b.x)); if(bx===null) return; const by = prompt('y₂:', Math.round(l.b.y)); if(by===null) return; save(); l.a = {x:+ax,y:+ay}; l.b = {x:+bx,y:+by}; refreshAll(); },
+    'dup': ()=>{ save(); S.freeLines.push({id:genId(), a:{x:l.a.x+30,y:l.a.y+30}, b:{x:l.b.x+30,y:l.b.y+30}}); refreshAll(); },
+    'slope': ()=>{ const s = lineSlope(l); setStatus(`📐 شیب = ${s === Infinity ? '∞' : s.toFixed(3)}`,'ok'); },
+    'del': ()=>{ save(); S.freeLines.splice(idx,1); S.selectedLines = S.selectedLines.filter(i=>i!==idx).map(i=>i>idx?i-1:i); refreshAll(); }
+  };
+  showContextMenu(e, [
+    {title:`${l.isSum?'برآیند':'خط آزاد'} ${idx+1}`},
+    {action:'to-reflect', label:'→ خط تقارن', icon:'✨'},
+    {action:'to-vector', label:'→ بردار', icon:'➤'},
+    {action:'edit', label:'ویرایش', icon:'✏️'},
+    {action:'dup', label:'تکثیر', icon:'⧉'},
+    {action:'slope', label:'شیب', icon:'📐'},
+    '-',
+    {action:'del', label:'حذف', icon:'✕', danger:true}
+  ]);
+}
+
+function showReflectLineMenu(e){
+  window._ctxActions = {
+    'to-vector': ()=>{ if(!S.reflectLine) return; S.vector = {x:S.reflectLine.b.x-S.reflectLine.a.x, y:S.reflectLine.b.y-S.reflectLine.a.y}; render(); },
+    'to-free': ()=>{ if(!S.reflectLine) return; save(); S.freeLines.push({id:genId(), a:{...S.reflectLine.a}, b:{...S.reflectLine.b}}); S.reflectLine = null; refreshAll(); },
+    'reverse': ()=>{ if(!S.reflectLine) return; const t = S.reflectLine.a; S.reflectLine.a = S.reflectLine.b; S.reflectLine.b = t; render(); },
+    'apply': ()=>{ doRefLine(); },
+    'del': ()=>{ S.reflectLine = null; render(); }
+  };
+  showContextMenu(e, [
+    {title:'خط تقارن'},
+    {action:'apply', label:'اعمال تقارن', icon:'✨'},
+    {action:'to-vector', label:'→ بردار', icon:'➤'},
+    {action:'to-free', label:'→ خط آزاد', icon:'〜'},
+    {action:'reverse', label:'برعکس', icon:'↔'},
+    {action:'del', label:'حذف', icon:'✕', danger:true}
+  ]);
+}
+
+function showVectorMenu(e){
+  window._ctxActions = {
+    'to-reflect': ()=>{ if(!S.vector) return; const sh = activeShape(); const st = sh && sh.verts.length ? sh.verts[0] : {x:0,y:0}; S.reflectLine = {a:{x:st.x,y:st.y}, b:{x:st.x+S.vector.x, y:st.y+S.vector.y}}; render(); },
+    'reverse': ()=>{ if(!S.vector) return; S.vector = {x:-S.vector.x, y:-S.vector.y}; render(); },
+    'apply': ()=>{ doTranslate(); },
+    'del': ()=>{ S.vector = null; render(); }
+  };
+  showContextMenu(e, [
+    {title:`بردار (${Math.round(S.vector.x)}, ${Math.round(S.vector.y)})`},
+    {action:'apply', label:'اعمال انتقال', icon:'↔️'},
+    {action:'reverse', label:'برعکس', icon:'↔'},
+    {action:'to-reflect', label:'→ خط تقارن', icon:'✨'},
+    {action:'del', label:'حذف', icon:'✕', danger:true}
+  ]);
+}
+
+function showRotCenterMenu(e){
+  window._ctxActions = {
+    'apply-rot': ()=>{ doRotate(); },
+    'apply-scale': ()=>{ doScale(); },
+    'move-origin': ()=>{ S.rotCenter = {x:0,y:0}; render(); }
+  };
+  showContextMenu(e, [
+    {title:`مرکز دوران`},
+    {action:'apply-rot', label:'اعمال دوران', icon:'🔄'},
+    {action:'apply-scale', label:'اعمال تجانس', icon:'⤢'},
+    {action:'move-origin', label:'→ مبدأ', icon:'⊙'}
+  ]);
+}
+
+function showEdgeMenu(e, hit){
+  const sh = findShape(hit.shapeId);
+  const a = sh.verts[hit.edgeIdx], b = sh.verts[(hit.edgeIdx+1)%sh.verts.length];
+  window._ctxActions = {
+    'to-reflect': ()=>{ S.reflectLine = {a:{...a}, b:{...b}}; render(); },
+    'to-vector': ()=>{ S.vector = {x:b.x-a.x, y:b.y-a.y}; render(); },
+    'reflect-about': ()=>{ save(); sh.verts = reflectShape(sh.verts, {a:{...a}, b:{...b}}); refreshAll(); },
+    'length': ()=>{ setStatus(`📏 طول = ${Math.hypot(b.x-a.x, b.y-a.y).toFixed(2)}`,'ok'); }
+  };
+  showContextMenu(e, [
+    {title:`ضلع ${sh.name}`},
+    {action:'to-reflect', label:'→ خط تقارن', icon:'✨'},
+    {action:'to-vector', label:'→ بردار', icon:'➤'},
+    {action:'reflect-about', label:'قرینه نسبت به ضلع', icon:'🪞'},
+    {action:'length', label:'طول', icon:'📏'}
+  ]);
+}
+
+function showShapeCenterMenu(e, shapeId){
+  const sh = findShape(shapeId);
+  const c = center(sh.verts);
+  window._ctxActions = {
+    'set-rot': ()=>{ S.rotCenter = {x:c.x, y:c.y}; render(); },
+    'central-sym': ()=>{ save(); sh.verts = sh.verts.map(p=>centralSymPoint(p, c)); refreshAll(); },
+    'scale': ()=>{ save(); const k = parseFloat(prompt('ضریب:', S.scaleK)||S.scaleK); if(isNaN(k)) return; sh.verts = scaleShape(sh.verts, c, k); refreshAll(); },
+    'rename': ()=>{ const newName = prompt('نام جدید:', sh.name); if(newName && newName.trim()){ save(); sh.name = newName.trim(); refreshAll(); setStatus('نام تغییر کرد.','ok'); } },
+    'color': ()=>{ const cc = prompt('رنگ (hex):', sh.color); if(cc && /^#[0-9a-fA-F]{6}$/.test(cc)){ save(); sh.color = cc; refreshAll(); } },
+    'copy': ()=>{ S.activeShapeId = sh.id; copySelection(); },
+    'cut': ()=>{ S.activeShapeId = sh.id; cutSelection(); },
+    'dup': ()=>{ save(); createShape(sh.name+' کپی', sh.verts.map(v=>({x:v.x+40,y:v.y+40})), sh.color); refreshAll(); },
+    'del': ()=>{ save(); S.shapes = S.shapes.filter(s=>s.id !== sh.id); if(S.activeShapeId === sh.id) S.activeShapeId = S.shapes[0]?.id || null; refreshAll(); }
+  };
+  showContextMenu(e, [
+    {title:`مرکز «${sh.name}»`},
+    {action:'rename', label:'تغییر نام ✏️', icon:'🏷'},
+    {action:'copy', label:'کپی', icon:'📋'},
+    {action:'cut', label:'برش', icon:'✂'},
+    {action:'dup', label:'تکثیر', icon:'⧉'},
+    '-',
+    {action:'set-rot', label:'مرکز دوران', icon:'🎯'},
+    {action:'central-sym', label:'قرینه مرکزی', icon:'🪞'},
+    {action:'scale', label:'تجانس', icon:'⤢'},
+    '-',
+    {action:'color', label:'تغییر رنگ', icon:'🎨'},
+    '-',
+    {action:'del', label:'حذف', icon:'✕', danger:true}
+  ]);
+}
+
+function showImageMenu(e){
+  window._ctxActions = {
+    'to-shape': ()=>{ if(!S.image) return; save(); createShape('از تصویر', S.image.verts.map(v=>({x:v.x,y:v.y})), '#a35cff'); S.image = null; refreshAll(); },
+    'merge': ()=>{ if(!S.image) return; const sh = activeShape(); if(!sh) return; save(); sh.verts = sh.verts.concat(S.image.verts.map(v=>({x:v.x,y:v.y}))); S.image = null; refreshAll(); },
+    'clear': ()=>{ S.image = null; render(); }
+  };
+  showContextMenu(e, [
+    {title:'تصویر'},
+    {action:'to-shape', label:'→ شکل جدید', icon:'📐'},
+    {action:'merge', label:'ادغام', icon:'🔗'},
+    {action:'clear', label:'پاک‌کردن', icon:'✕', danger:true}
+  ]);
+}
+
+function showCanvasMenu(e, m){
+  window._ctxActions = {
+    'add-point': ()=>{ save(); let sh = activeShape(); if(!sh) sh = createShape(null, [{x:m.x,y:m.y}]); else sh.verts.push({x:m.x, y:m.y}); refreshAll(); },
+    'add-shape': ()=>{ addNewShape(); },
+    'add-hline': ()=>{ save(); S.freeLines.push({id:genId(), a:{x:m.x-100,y:m.y}, b:{x:m.x+100,y:m.y}}); refreshAll(); },
+    'add-vline': ()=>{ save(); S.freeLines.push({id:genId(), a:{x:m.x,y:m.y-100}, b:{x:m.x,y:m.y+100}}); refreshAll(); },
+    'paste': ()=>{ pasteFromClipboard(); },
+    'deselect': ()=>{ deselectAll(); },
+    'set-rot': ()=>{ S.rotCenter = {x:m.x, y:m.y}; render(); },
+    'reset-zoom': ()=>{ S.zoom = 1; S.panX = 0; S.panY = 0; render(); updateZoomBadge(); },
+    'delete-selected': ()=>{ deleteSelected(); },
+    'reset': ()=>{ document.getElementById('btnReset').click(); },
+    'clear': ()=>{ document.getElementById('btnClearAll').click(); }
+  };
+  showContextMenu(e, [
+    {title:`بوم — (${Math.round(m.x)}, ${Math.round(m.y)})`},
+    {action:'add-point', label:'افزودن نقطه', icon:'＋'},
+    {action:'add-shape', label:'افزودن شکل', icon:'📐'},
+    {action:'add-hline', label:'خط افقی', icon:'─'},
+    {action:'add-vline', label:'خط عمودی', icon:'│'},
+    '-',
+    {action:'paste', label:'چسباندن', icon:'📥'},
+    {action:'deselect', label:'لغو انتخاب', icon:'✖'},
+    {action:'delete-selected', label:'حذف انتخاب‌شده‌ها', icon:'🗑', danger:true},
+    '-',
+    {action:'set-rot', label:'تعیین مرکز', icon:'🎯'},
+    {action:'reset-zoom', label:'بازنشانی زوم', icon:'🔍'},
+    '-',
+    {action:'reset', label:'بازنشانی', icon:'⟲'},
+    {action:'clear', label:'پاک‌کردن همه', icon:'🗑', danger:true}
+  ]);
+}
+
+window.addEventListener('click', (e)=>{ if(!ctxMenu.contains(e.target)) hideContextMenu(); });
+window.addEventListener('scroll', hideContextMenu, true);
+
+// ============ ابزارها ============
+const toolNames = {move:'جابجایی', addPoint:'نقطه', line:'خط تقارن', vector:'بردار', freeLine:'خط آزاد', delPoint:'حذف', multi:'چندگانه', eraser:'پاک‌کن', deselect:'لغو انتخاب', pen:'قلم', rubber:'انتخاب مستطیلی', sumLine:'کشیدن خط برآیند', sumVectors:'کشیدن دو بردار'};
+const toolInfo = {
+  move:'رئوس را بکشید. Shift/Ctrl+Click = چندگانه.',
+  addPoint:'کلیک کنید.',
+  delPoint:'روی رأس کلیک کنید.',
+  line:'از نقطه‌ای به نقطه‌ای بکشید.',
+  vector:'بردار بکشید.',
+  freeLine:'خط آزاد بکشید.',
+  multi:'Shift+Click برای چندگانه.',
+  eraser:'روی خط/بردار/رسم کلیک کنید.',
+  deselect:'همه انتخاب‌ها را برمی‌دارد.',
+  pen:'با ماوس یا لمس بکشید.',
+  rubber:'روی بوم مستطیل بکشید تا اشیاء داخل انتخاب شوند.',
+  sumLine:'روی بوم بکشید تا برآیند ۲ خط نزدیک محاسبه شود.',
+  sumVectors:'دو بردار پشت سر هم بکشید.'
+};
+document.querySelectorAll('[data-tool]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('[data-tool]').forEach(b=>b.classList.remove('primary'));
+    btn.classList.add('primary');
+    S.tool = btn.dataset.tool;
+    if(S.tool === 'pen'){ S.penActive = true; cv.classList.add('pen-cursor'); }
+    else { S.penActive = false; cv.classList.remove('pen-cursor'); }
+    if(S.tool === 'deselect'){ deselectAll(); }
+    const infoEl = document.getElementById('toolInfo');
+    if(infoEl) infoEl.innerHTML = '🔹 ' + toolInfo[S.tool];
+    const tipEl = document.getElementById('stageTip');
+    if(tipEl) tipEl.textContent = toolInfo[S.tool];
+    setStatus('🔧 ' + toolNames[S.tool]);
+    render();
+  });
+});
+
+// ============ دکمه‌ها ============
+document.getElementById('btnTranslate').onclick = doTranslate;
+document.getElementById('btnRotate').onclick = doRotate;
+document.getElementById('btnRefX').onclick = doRefX;
+document.getElementById('btnRefY').onclick = doRefY;
+document.getElementById('btnRefLine').onclick = doRefLine;
+document.getElementById('btnScale').onclick = doScale;
+document.getElementById('btnComposeLine').onclick = doComposeLine;
+document.getElementById('btnComposeMix').onclick = doComposeMix;
+document.querySelectorAll('[data-compose]').forEach(b=>{ b.onclick = ()=>doCompose(b.dataset.compose); });
+document.getElementById('btnClearImage').onclick = ()=>{ S.image = null; render(); };
+
+document.getElementById('btnUndo').onclick = undo;
+document.getElementById('btnRedo').onclick = redo;
+
+document.getElementById('btnCopy').onclick = ()=>{ copySelection(); };
+document.getElementById('btnCut').onclick = ()=>{ cutSelection(); };
+document.getElementById('btnPaste').onclick = ()=>{ pasteFromClipboard(); };
+document.getElementById('btnDeselect').onclick = ()=>{ deselectAll(); };
+
+// دکمه‌های حذف گروهی
+document.getElementById('btnDeleteSelected').onclick = deleteSelected;
+document.getElementById('btnDeleteSelected2').onclick = deleteSelected;
+
+// دکمه‌های انتخاب همه
+document.getElementById('btnSelectAllPoints').onclick = selectAllPoints;
+document.getElementById('btnSelectAllLines').onclick = selectAllLines;
+document.getElementById('btnSelectAllShapes').onclick = selectAllShapes;
+document.getElementById('btnSelectAll').onclick = selectAllObjects;
+document.getElementById('btnClearSelection').onclick = clearSelection;
+
+// دکمه‌های عملیات گروهی
+document.getElementById('btnCopySelected').onclick = copySelection;
+document.getElementById('btnCutSelected').onclick = cutSelection;
+document.getElementById('btnGroupSelected').onclick = groupSelected;
+document.getElementById('btnGroupTranslate').onclick = groupTranslate;
+document.getElementById('btnGroupRefY').onclick = groupRefY;
+document.getElementById('btnGroupRotate').onclick = groupRotate;
+
+// دکمه‌های فاصله دو نقطه
+document.getElementById('btnDistTwoPoints').onclick = distTwoPoints;
+document.getElementById('btnMidTwoPoints').onclick = midTwoPoints;
+document.getElementById('btnLineTwoPoints').onclick = lineTwoPoints;
+document.getElementById('btnAngleTwoPoints').onclick = angleTwoPoints;
+
+// دکمه‌های رینیم
+document.getElementById('btnRenameActive').onclick = renameActiveShape;
+
+document.getElementById('btnSumTwoLines').onclick = sumTwoLines;
+document.getElementById('btnSumAllLines').onclick = sumAllLines;
+document.getElementById('btnParallelCheck').onclick = checkParallel;
+document.getElementById('btnSumVectors').onclick = sumVectors;
+document.getElementById('btnTwoReflSum').onclick = twoReflectionsSum;
+
+document.getElementById('btnSumLineDraw').onclick = ()=>{
+  S.tool = 'sumLine';
+  S.penActive = false;
+  cv.classList.remove('pen-cursor');
+  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.remove('primary'));
+  document.getElementById('sumLineResult').innerHTML = '✏️ روی بوم از نقطه A به B بکشید...';
+  document.getElementById('sumLineResult').className = 'info';
+  setStatus('✏️ ابزار کشیدن خط برآیند فعال شد.','ok');
+};
+
+document.getElementById('btnSumLineCancel').onclick = ()=>{
+  S.tool = 'move';
+  S.drawSumLine = false;
+  S.sumLineStart = null;
+  S._previewSumLine = null;
+  document.querySelector('[data-tool="move"]').click();
+  document.getElementById('sumLineResult').innerHTML = 'هنوز خطی کشیده نشده.';
+  document.getElementById('sumLineResult').className = 'info';
+  render();
+};
+
+document.getElementById('btnSumVectorsDraw').onclick = ()=>{
+  S.tool = 'sumVectors';
+  S.penActive = false;
+  cv.classList.remove('pen-cursor');
+  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.remove('primary'));
+  S.drawVec1 = false; S.drawVec2 = false;
+  S.vec1 = null; S.vec2 = null;
+  setStatus('➤ دو بردار پشت سر هم بکشید.','ok');
+};
+
+document.getElementById('btnCalcAllAngles').onclick = ()=>{ updateAnglesInfo(); };
+document.getElementById('btnAngleTypes').onclick = ()=>{
+  const sh = activeShape();
+  if(!sh || sh.verts.length < 3){ setStatus('⚠️ شکل نامعتبر.','warn'); return; }
+  const n = sh.verts.length;
+  let html = '';
+  for(let i=0;i<n;i++){
+    const A = sh.verts[(i-1+n)%n], B = sh.verts[i], C = sh.verts[(i+1)%n];
+    const ang = vertexAngle(A,B,C);
+    let type = 'حاده';
+    if(ang > 89.5 && ang < 90.5) type = 'قائمه';
+    else if(ang > 90.5) type = 'منفرجه';
+    html += `P${i+1}: <b>${ang.toFixed(1)}°</b> (${type})<br>`;
+  }
+  document.getElementById('anglesInfo').innerHTML = html;
+};
+document.getElementById('btnBisector').onclick = ()=>{
+  const sh = activeShape();
+  if(!sh || sh.verts.length < 3){ setStatus('⚠️ شکل نامعتبر.','warn'); return; }
+  const idx = parseInt(prompt('شماره رأس (1 تا ' + sh.verts.length + '):', 1)) - 1;
+  if(isNaN(idx) || idx < 0 || idx >= sh.verts.length) return;
+  const n = sh.verts.length;
+  const A = sh.verts[(idx-1+n)%n], B = sh.verts[idx], C = sh.verts[(idx+1)%n];
+  const v1 = {x:A.x-B.x, y:A.y-B.y}, v2 = {x:C.x-B.x, y:C.y-B.y};
+  const m1 = Math.hypot(v1.x,v1.y), m2 = Math.hypot(v2.x,v2.y);
+  const dir = {x: v1.x/m1 + v2.x/m2, y: v1.y/m1 + v2.y/m2};
+  const md = Math.hypot(dir.x, dir.y);
+  if(md < 1e-9){ setStatus('⚠️ زاویه ۱۸۰.','warn'); return; }
+  save();
+  S.freeLines.push({id:genId(), a: {x: B.x, y: B.y}, b: {x: B.x + dir.x/md*150, y: B.y + dir.y/md*150}});
+  refreshAll();
+};
+document.getElementById('btnAngleBetweenLines').onclick = ()=>{
+  if(S.freeLines.length < 2){ setStatus('⚠️ حداقل ۲ خط.','warn'); return; }
+  const l1 = S.freeLines[S.freeLines.length-2], l2 = S.freeLines[S.freeLines.length-1];
+  const ang = angleBetween({x:l1.b.x-l1.a.x,y:l1.b.y-l1.a.y},{x:l2.b.x-l2.a.x,y:l2.b.y-l2.a.y});
+  setStatus(`∠ ${Math.min(ang,180-ang).toFixed(2)}°`, 'ok');
+};
+document.getElementById('btnTriangleSum').onclick = ()=>{
+  const sh = activeShape();
+  if(!sh || sh.verts.length !== 3){ setStatus('⚠️ شکل فعال باید مثلث باشد.','warn'); return; }
+  const A = sh.verts[0], B = sh.verts[1], C = sh.verts[2];
+  const a1 = vertexAngle(A,B,C), a2 = vertexAngle(B,C,A), a3 = vertexAngle(C,A,B);
+  setStatus(`△ ${a1.toFixed(1)}° + ${a2.toFixed(1)}° + ${a3.toFixed(1)}° = ${(a1+a2+a3).toFixed(1)}°`, 'ok');
+};
+document.getElementById('btnMakeEquilateral').onclick = ()=>{
+  const sh = activeShape();
+  if(!sh || sh.verts.length !== 2){ setStatus('⚠️ شکل فعال باید ۲ رأس داشته باشد.','warn'); return; }
+  const A = sh.verts[0], B = sh.verts[1];
+  const C = rotatePoint(B, A, 60);
+  save(); sh.verts.push(C); refreshAll();
+  setStatus('△ مثلث متساوی‌الاضلاع ساخته شد.','ok');
+};
+document.getElementById('btnMakeRight').onclick = ()=>{
+  const sh = activeShape();
+  if(!sh || sh.verts.length !== 2){ setStatus('⚠️ شکل فعال باید ۲ رأس داشته باشد.','warn'); return; }
+  const A = sh.verts[0], B = sh.verts[1];
+  const dx = B.x - A.x, dy = B.y - A.y;
+  const C = {x: A.x - dy, y: A.y + dx};
+  save(); sh.verts.push(C); refreshAll();
+  setStatus('⊿ مثلث قائم‌الزاویه ساخته شد.','ok');
+};
+document.getElementById('btnCalcPerim').onclick = ()=>{ updatePerimAreaInfo(); };
+document.getElementById('btnAllSides').onclick = ()=>{
+  const sh = activeShape();
+  if(!sh || sh.verts.length < 2){ setStatus('⚠️ شکل نامعتبر.','warn'); return; }
+  let html = '';
+  for(let i=0;i<sh.verts.length;i++){
+    const a = sh.verts[i], b = sh.verts[(i+1)%sh.verts.length];
+    html += `P${i+1}–P${(i+1)%sh.verts.length+1}: ${Math.hypot(b.x-a.x, b.y-a.y).toFixed(2)}<br>`;
+  }
+  document.getElementById('perimAreaInfo').innerHTML = html;
+};
+document.getElementById('btnAllDiagonals').onclick = ()=>{
+  const sh = activeShape();
+  if(!sh || sh.verts.length < 4){ setStatus('⚠️ حداقل ۴ رأس.','warn'); return; }
+  let html = '';
+  for(let i=0;i<sh.verts.length;i++) for(let j=i+2;j<sh.verts.length;j++){
+    if(i===0 && j===sh.verts.length-1) continue;
+    const a = sh.verts[i], b = sh.verts[j];
+    html += `P${i+1}–P${j+1}: ${Math.hypot(b.x-a.x, b.y-a.y).toFixed(2)}<br>`;
+  }
+  document.getElementById('perimAreaInfo').innerHTML = html || 'قطری وجود ندارد.';
+};
+document.getElementById('btnExportText').onclick = ()=>{
+  let txt = 'مختصات:\n';
+  S.shapes.forEach(sh=>{
+    txt += `\n${sh.name}:\n`;
+    sh.verts.forEach((v,i)=>{ txt += `  P${i+1}: (${v.x.toFixed(1)}, ${v.y.toFixed(1)})\n`; });
+  });
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>setStatus('📄 کپی شد.','ok')).catch(()=>setStatus('کپی ناموفق.','warn'));
+};
+document.getElementById('btnExportAnalysis').onclick = ()=>{
+  let txt = 'گزارش تحلیل:\n\n';
+  S.shapes.forEach(sh=>{
+    txt += `=== ${sh.name} ===\n`;
+    txt += `مساحت: ${Math.abs(polyArea(sh.verts)).toFixed(2)} · محیط: ${polyPerimeter(sh.verts).toFixed(2)}\n`;
+    if(sh.verts.length >= 3){
+      for(let i=0;i<sh.verts.length;i++){
+        const A = sh.verts[(i-1+sh.verts.length)%sh.verts.length], B = sh.verts[i], C = sh.verts[(i+1)%sh.verts.length];
+        txt += `زاویه P${i+1}: ${vertexAngle(A,B,C).toFixed(1)}°\n`;
+      }
+    }
+    txt += '\n';
+  });
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>setStatus('📊 کپی شد.','ok')).catch(()=>setStatus('کپی ناموفق.','warn'));
+};
+document.getElementById('btnReset').onclick = ()=>{
+  save(); S.shapes = []; createShape('مثلث اصلی', S.customDefault || defaultShape, '#ffb400');
+  S.image = null; S.reflectLine = null; S.vector = null; S.freeLines = [];
+  S.rotCenter = {x:0,y:0}; document.getElementById('rotCenterTxt').value = '0, 0';
+  S.penStrokes = [];
+  clearSelection();
+  refreshAll();
+};
+document.getElementById('btnClearAll').onclick = ()=>{
+  save(); S.shapes = []; S.image = null; S.reflectLine = null; S.vector = null; S.freeLines = [];
+  S.activeShapeId = null; S.penStrokes = [];
+  clearSelection();
+  refreshAll();
+};
+document.getElementById('btnSetDefault').onclick = ()=>{
+  const sh = activeShape();
+  if(!sh){ setStatus('⚠️ شکل نیست.','warn'); return; }
+  S.customDefault = sh.verts.map(v=>({x:v.x,y:v.y}));
+  localStorage.setItem(DEFAULT_KEY, JSON.stringify(S.customDefault));
+  setStatus('⭐ به‌عنوان پیش‌فرض ذخیره شد.','ok');
+};
+document.getElementById('addShapeBtn').onclick = addNewShape;
+document.getElementById('btnDistShapes').onclick = ()=>{
+  if(S.shapes.length<2){ setStatus('⚠️ حداقل ۲ شکل.','warn'); return; }
+  const c1 = center(S.shapes[0].verts), c2 = center(S.shapes[1].verts);
+  setStatus(`📏 ${Math.hypot(c2.x-c1.x, c2.y-c1.y).toFixed(2)}`, 'ok');
+};
+document.getElementById('btnRefShapeByShape').onclick = ()=>{
+  if(S.shapes.length<2){ setStatus('⚠️ حداقل ۲ شکل.','warn'); return; }
+  save(); const c2 = center(S.shapes[1].verts);
+  S.shapes[0].verts = S.shapes[0].verts.map(p=>centralSymPoint(p, c2)); refreshAll();
+};
+document.getElementById('btnMergeShapes').onclick = ()=>{
+  if(S.shapes.length<2){ setStatus('⚠️ حداقل ۲ شکل.','warn'); return; }
+  save(); S.shapes[0].verts = S.shapes[0].verts.concat(S.shapes[1].verts);
+  S.shapes.splice(1,1); S.activeShapeId = S.shapes[0].id; refreshAll();
+};
+document.getElementById('btnCompareShapes').onclick = ()=>{
+  if(S.shapes.length<2){ setStatus('⚠️ حداقل ۲ شکل.','warn'); return; }
+  const s1 = S.shapes[0], s2 = S.shapes[1];
+  const a1 = Math.abs(polyArea(s1.verts)), a2 = Math.abs(polyArea(s2.verts));
+  const p1 = polyPerimeter(s1.verts), p2 = polyPerimeter(s2.verts);
+  setStatus(`⚖️ «${s1.name}»: مساحت ${a1.toFixed(1)} · محیط ${p1.toFixed(1)} | «${s2.name}»: مساحت ${a2.toFixed(1)} · محیط ${p2.toFixed(1)}`, 'ok');
+};
+
+document.getElementById('snapCheck').onchange = (e)=>{ S.snapToGrid = e.target.checked; };
+document.getElementById('dotGridCheck').onchange = (e)=>{ S.dotGrid = e.target.checked; render(); };
+document.getElementById('btnClearCache').onclick = ()=>{
+  if(confirm('حذف cache autosave؟ پروژه فعلی دست نمی‌خورد.')){
+    localStorage.removeItem(STORAGE_KEY);
+    setStatus('🧹 cache پاک شد.','ok');
+  }
+};
+
+// ابزارهای اضافی
+document.getElementById('btnReflectLineByLine').onclick = ()=>{
+  if(S.freeLines.length < 2){ setStatus('⚠️ حداقل ۲ خط آزاد.','warn'); return; }
+  const l1 = S.freeLines[S.freeLines.length-2], l2 = S.freeLines[S.freeLines.length-1];
+  save();
+  const a2 = reflectPoint(l1.a, l2.a, l2.b);
+  const b2 = reflectPoint(l1.b, l2.a, l2.b);
+  S.freeLines.push({id:genId(), a: a2, b: b2});
+  refreshAll();
+};
+document.getElementById('btnParallelFromPoint').onclick = ()=>{
+  if(!S.freeLines.length){ setStatus('⚠️ خط آزاد لازم.','warn'); return; }
+  const ptStr = prompt('مختصات نقطه (x, y):', '0, 0');
+  if(!ptStr) return;
+  const parts = ptStr.split(/[,\s]+/).map(Number);
+  if(parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])){ setStatus('⚠️ نامعتبر.','warn'); return; }
+  const line = S.freeLines[S.freeLines.length-1];
+  const dir = {x: line.b.x - line.a.x, y: line.b.y - line.a.y};
+  const len = Math.hypot(dir.x, dir.y);
+  const ux = dir.x/len, uy = dir.y/len;
+  save();
+  S.freeLines.push({id:genId(), a: {x: parts[0], y: parts[1]}, b: {x: parts[0]+ux*150, y: parts[1]+uy*150}});
+  refreshAll();
+};
+document.getElementById('btnPerpFromPoint').onclick = ()=>{
+  if(!S.freeLines.length){ setStatus('⚠️ خط آزاد لازم.','warn'); return; }
+  const ptStr = prompt('مختصات نقطه (x, y):', '0, 0');
+  if(!ptStr) return;
+  const parts = ptStr.split(/[,\s]+/).map(Number);
+  if(parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])){ setStatus('⚠️ نامعتبر.','warn'); return; }
+  const line = S.freeLines[S.freeLines.length-1];
+  const dir = {x: line.b.x - line.a.x, y: line.b.y - line.a.y};
+  const len = Math.hypot(dir.x, dir.y);
+  const nx = -dir.y/len, ny = dir.x/len;
+  save();
+  S.freeLines.push({id:genId(), a: {x: parts[0], y: parts[1]}, b: {x: parts[0]+nx*150, y: parts[1]+ny*150}});
+  refreshAll();
+};
+document.getElementById('btnBisectorTwoLines').onclick = ()=>{
+  if(S.freeLines.length < 2){ setStatus('⚠️ حداقل ۲ خط.','warn'); return; }
+  const l1 = S.freeLines[S.freeLines.length-2], l2 = S.freeLines[S.freeLines.length-1];
+  if(areLinesParallel(l1, l2)){ setStatus('⚠️ خطوط موازی نیمساز ندارند.','warn'); return; }
+  const inter = lineIntersection(l1, l2);
+  if(!inter){ setStatus('⚠️ تقاطع نامعتبر.','warn'); return; }
+  const v1 = {x: l1.b.x-l1.a.x, y: l1.b.y-l1.a.y}, v2 = {x: l2.b.x-l2.a.x, y: l2.b.y-l2.a.y};
+  const m1 = Math.hypot(v1.x, v1.y), m2 = Math.hypot(v2.x, v2.y);
+  const dir = {x: v1.x/m1 + v2.x/m2, y: v1.y/m1 + v2.y/m2};
+  const md = Math.hypot(dir.x, dir.y);
+  if(md < 1e-9){ setStatus('⚠️ نامعتبر.','warn'); return; }
+  save();
+  S.freeLines.push({id:genId(), a: inter, b: {x: inter.x + dir.x/md*200, y: inter.y + dir.y/md*200}});
+  refreshAll();
+};
+document.getElementById('btnSplitLine').onclick = ()=>{
+  if(!S.freeLines.length){ setStatus('⚠️ خط آزاد لازم.','warn'); return; }
+  const n = parseInt(prompt('تعداد قسمت:', '2')) || 2;
+  if(n < 2){ setStatus('⚠️ حداقل ۲.','warn'); return; }
+  const line = S.freeLines[S.freeLines.length-1];
+  save();
+  for(let i=1;i<n;i++){
+    const t = i/n;
+    const p = {x: line.a.x + (line.b.x-line.a.x)*t, y: line.a.y + (line.b.y-line.a.y)*t};
+    S.freeLines.push({id:genId(), a: p, b: {x: p.x+10, y: p.y+10}});
+  }
+  refreshAll();
+};
+document.getElementById('btnSlopeLine').onclick = ()=>{
+  if(!S.freeLines.length){ setStatus('⚠️ خط آزاد لازم.','warn'); return; }
+  const line = S.freeLines[S.freeLines.length-1];
+  const s = lineSlope(line);
+  setStatus(`📐 شیب = ${s === Infinity ? '∞ (عمودی)' : s.toFixed(3)}`, 'ok');
+};
+document.getElementById('btnDrawCircle').onclick = ()=>{
+  const cStr = prompt('مرکز (x, y):', '0, 0');
+  if(!cStr) return;
+  const c = cStr.split(/[,\s]+/).map(Number);
+  const r = parseFloat(prompt('شعاع:', '100'));
+  if(c.length !== 2 || isNaN(r)){ setStatus('⚠️ نامعتبر.','warn'); return; }
+  save();
+  const verts = [];
+  const n = 32;
+  for(let i=0;i<n;i++){
+    const ang = (i/n)*Math.PI*2;
+    verts.push({x: c[0] + Math.cos(ang)*r, y: c[1] + Math.sin(ang)*r});
+  }
+  createShape('دایره', verts, COLORS[S.shapes.length%COLORS.length]);
+  refreshAll();
+};
+document.getElementById('btnDrawArc').onclick = ()=>{
+  const p1Str = prompt('نقطه شروع (x, y):', '0, 0');
+  if(!p1Str) return;
+  const p1 = p1Str.split(/[,\s]+/).map(Number);
+  const p2Str = prompt('نقطه میانی (x, y):', '100, 50');
+  if(!p2Str) return;
+  const p2 = p2Str.split(/[,\s]+/).map(Number);
+  const p3Str = prompt('نقطه پایان (x, y):', '200, 0');
+  if(!p3Str) return;
+  const p3 = p3Str.split(/[,\s]+/).map(Number);
+  if(p1.length !== 2 || p2.length !== 2 || p3.length !== 2){ setStatus('⚠️ نامعتبر.','warn'); return; }
+  save();
+  S.freeLines.push({id:genId(), a: {x: p1[0], y: p1[1]}, b: {x: p2[0], y: p2[1]}});
+  S.freeLines.push({id:genId(), a: {x: p2[0], y: p2[1]}, b: {x: p3[0], y: p3[1]}});
+  refreshAll();
+};
+document.getElementById('btnDrawRect').onclick = ()=>{
+  const p1Str = prompt('گوشه ۱ (x, y):', '0, 0');
+  if(!p1Str) return;
+  const p1 = p1Str.split(/[,\s]+/).map(Number);
+  const p2Str = prompt('گوشه ۲ (x, y):', '100, 100');
+  if(!p2Str) return;
+  const p2 = p2Str.split(/[,\s]+/).map(Number);
+  if(p1.length !== 2 || p2.length !== 2){ setStatus('⚠️ نامعتبر.','warn'); return; }
+  save();
+  createShape('مستطیل', [
+    {x: p1[0], y: p1[1]},
+    {x: p2[0], y: p1[1]},
+    {x: p2[0], y: p2[1]},
+    {x: p1[0], y: p2[1]}
+  ], COLORS[S.shapes.length%COLORS.length]);
+  refreshAll();
+};
+
+// پارامترها
+const rotR = document.getElementById('rotRange'), rotN = document.getElementById('rotNum');
+rotR.oninput = ()=>{ rotN.value = rotR.value; S.rotAngle = +rotR.value; };
+rotN.oninput = ()=>{ let v = +rotN.value || 0; v = Math.max(-180, Math.min(180, v)); rotR.value = v; S.rotAngle = v; };
+
+const scR = document.getElementById('scaleRange'), scN = document.getElementById('scaleNum');
+scR.oninput = ()=>{ scN.value = scR.value; S.scaleK = +scR.value; };
+scN.oninput = ()=>{ let v = +scN.value || 1; v = Math.max(0.2, Math.min(3, v)); scR.value = v; S.scaleK = v; };
+
+document.getElementById('rotCenterTxt').onchange = (e)=>{
+  const p = e.target.value.split(/[,\s]+/).map(Number);
+  if(p.length === 2 && !isNaN(p[0]) && !isNaN(p[1])){
+    S.rotCenter = {x:p[0], y:p[1]};
+    document.getElementById('rcx').value = p[0]; document.getElementById('rcy').value = p[1];
+    render();
+  }
+};
+document.getElementById('btnPickRot').onclick = ()=>{ S.pickRot = true; document.getElementById('btnPickRot').classList.add('primary'); };
+
+const cN = document.getElementById('composeNum'), cR = document.getElementById('composeCount');
+cR.oninput = ()=>{ cN.value = cR.value; };
+cN.oninput = ()=>{ let v = +cN.value || 1; v = Math.max(1, Math.min(10, v)); cR.value = v; };
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick = ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+    const pane = document.getElementById('pane-' + t.dataset.tab);
+    if(pane) pane.classList.add('active');
+    if(t.dataset.tab === 'analysis'){ updateAnglesInfo(); updatePerimAreaInfo(); }
+    if(t.dataset.tab === 'pen'){ updatePenInfo(); }
+    if(t.dataset.tab === 'select'){ updateSelectionInfo(); }
+  };
+});
+
+// ============ آپشن‌های کمکی ============
+function duplicateActiveShape(){
+  const sh = activeShape();
+  if(!sh){ setStatus('⚠️ شکل نیست.','warn'); return; }
+  save();
+  const newSh = createShape(sh.name + ' کپی', sh.verts.map(v=>({x:v.x+50, y:v.y+50})), sh.color);
+  refreshAll(); setStatus(`⧉ «${newSh.name}» ساخته شد.`);
+}
+function selectAllVertices(){ selectAllPoints(); }
+function groupAllShapes(){
+  if(S.shapes.length < 2){ setStatus('⚠️ حداقل ۲ شکل.','warn'); return; }
+  save();
+  const all = S.shapes.flatMap(s=>s.verts);
+  S.shapes = [];
+  createShape('گروه', all, '#ffb400');
+  refreshAll(); setStatus(`🔗 ${all.length} رأس در یک شکل.`);
+}
+function mirrorY(){
+  const sh = activeShape();
+  if(!sh){ setStatus('⚠️ شکل نیست.','warn'); return; }
+  save(); sh.verts = sh.verts.map(p=>({x:-p.x, y:p.y})); refreshAll();
+  setStatus('🪞 آینه y.');
+}
+
+// ============ کیبورد ============
+function globalKeyHandler(e){
+  const ctrl = e.ctrlKey || e.metaKey;
+  const code = e.code || '';
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  const inInput = tag === 'input' || tag === 'textarea';
+
+  if(ctrl){
+    if(code === 'KeyZ'){ e.preventDefault(); e.stopPropagation(); if(e.shiftKey) redo(); else undo(); return false; }
+    if(code === 'KeyY'){ e.preventDefault(); e.stopPropagation(); redo(); return false; }
+    if(code === 'KeyS'){ e.preventDefault(); e.stopPropagation(); doSaveProject(); return false; }
+    if(code === 'KeyO'){ e.preventDefault(); e.stopPropagation(); document.getElementById('fileInput').click(); return false; }
+    if(code === 'KeyC' && !inInput){ e.preventDefault(); e.stopPropagation(); copySelection(); return false; }
+    if(code === 'KeyX' && !inInput){ e.preventDefault(); e.stopPropagation(); cutSelection(); return false; }
+    if(code === 'KeyV' && !inInput){ e.preventDefault(); e.stopPropagation(); pasteFromClipboard(); return false; }
+    if(code === 'KeyD'){ e.preventDefault(); e.stopPropagation(); duplicateActiveShape(); return false; }
+    if(code === 'KeyA' && !inInput){
+      e.preventDefault(); e.stopPropagation();
+      if(e.shiftKey) deselectAll(); else selectAllObjects();
+      return false;
+    }
+    if(code === 'KeyG'){ e.preventDefault(); e.stopPropagation(); groupAllShapes(); return false; }
+    if(code === 'KeyR'){ e.preventDefault(); e.stopPropagation(); document.getElementById('btnReset').click(); return false; }
+    if(code === 'KeyE'){ e.preventDefault(); e.stopPropagation(); document.getElementById('btnExport').click(); return false; }
+    if(code === 'KeyH'){ e.preventDefault(); e.stopPropagation(); document.getElementById('stageTip').classList.toggle('hidden'); return false; }
+    if(code === 'KeyP'){ e.preventDefault(); e.stopPropagation(); document.querySelector('[data-tool="pen"]').click(); return false; }
+    if(code === 'KeyL'){ e.preventDefault(); e.stopPropagation(); selectAllLines(); return false; }
+    if(code === 'KeyM'){ e.preventDefault(); e.stopPropagation(); mirrorY(); return false; }
+    if(code === 'Backspace'){ e.preventDefault(); e.stopPropagation(); if(S.penStrokes.length){ save(); S.penStrokes = []; refreshAll(); } return false; }
+  }
+
+  if(e.key === 'Escape'){
+    hideContextMenu();
+    S.pickRot = false;
+    document.getElementById('btnPickRot').classList.remove('primary');
+    clearSelection();
+    document.getElementById('helpModal').classList.remove('open');
+    return;
+  }
+
+  if(e.key === 'F1'){ e.preventDefault(); document.getElementById('helpModal').classList.add('open'); return; }
+
+  if(e.key === 'F2'){
+    e.preventDefault();
+    renameActiveShape();
+    return;
+  }
+
+  if(e.code === 'Space'){ S.spaceDown = true; if(!inInput) e.preventDefault(); }
+
+  if((e.key === 'Delete' || e.key === 'Backspace') && !inInput){
+    if(countSelection() > 0){
+      e.preventDefault();
+      deleteSelected();
+    }
+  }
+}
+function globalKeyUpHandler(e){
+  if(e.code === 'Space') S.spaceDown = false;
+}
+
+document.addEventListener('keydown', globalKeyHandler, false);
+window.addEventListener('keydown', globalKeyHandler, true);
+document.addEventListener('keyup', globalKeyUpHandler);
+window.addEventListener('keyup', globalKeyUpHandler);
+
+// ============ ذخیره/بارگذاری ============
+function doSaveProject(){
+  const data = { shapes:S.shapes, activeShapeId:S.activeShapeId, image:S.image, reflectLine:S.reflectLine, vector:S.vector, freeLines:S.freeLines, rotCenter:S.rotCenter, transformCount:S.transformCount, shapeCounter:S.shapeCounter, nextId:S.nextId, penStrokes:S.penStrokes };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='geometry-project.json'; a.click();
+  URL.revokeObjectURL(url); setStatus('💾 ذخیره شد.');
+}
+document.getElementById('btnSave').onclick = doSaveProject;
+document.getElementById('btnExport').onclick = ()=>{ const link = document.createElement('a'); link.download='geometry.png'; link.href=cv.toDataURL('image/png'); link.click(); setStatus('🖼️ PNG.'); };
+document.getElementById('btnLoad').onclick = ()=>document.getElementById('fileInput').click();
+document.getElementById('fileInput').onchange = (e)=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = (ev)=>{
+    try {
+      const d = JSON.parse(ev.target.result);
+      save();
+      S.shapes = d.shapes || []; S.activeShapeId = d.activeShapeId || (S.shapes[0] && S.shapes[0].id);
+      S.image = d.image || null; S.reflectLine = d.reflectLine || null; S.vector = d.vector || null;
+      S.freeLines = d.freeLines || []; S.rotCenter = d.rotCenter || {x:0,y:0};
+      S.transformCount = d.transformCount || 0; S.shapeCounter = d.shapeCounter || 0;
+      S.nextId = d.nextId || (S.shapes.length + S.freeLines.length + 1);
+      S.penStrokes = d.penStrokes || [];
+      document.getElementById('rotCenterTxt').value = `${S.rotCenter.x}, ${S.rotCenter.y}`;
+      clearSelection();
+      refreshAll(); setStatus('📂 بارگذاری شد.');
+    } catch(err){ setStatus('❌ فایل نامعتبر.','warn'); }
+  };
+  r.readAsText(f);
+};
+
+// راه‌اندازی
+try {
+  const savedDefault = localStorage.getItem(DEFAULT_KEY);
+  if(savedDefault) S.customDefault = JSON.parse(savedDefault);
+} catch(e){}
+
+if(!loadAutosave()){
+  createShape('مثلث اصلی', S.customDefault || defaultShape, '#ffb400');
+}
+refreshAll();
+updateZoomBadge();
+setStatus('🔹 آماده. F1 راهنما · F2 رینیم · Delete حذف');
+
+})();
+</script>
+</body>
+</html>
